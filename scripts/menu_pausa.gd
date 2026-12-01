@@ -21,6 +21,11 @@ var _sin_congelar: bool = false
 
 @onready var _subtitulo: Label = $Centro/Caja/Subtitulo
 @onready var _boton_continuar: Button = $Centro/Caja/BotonContinuar
+## Las misiones tambien desde la partida (Matias, 2026-12-01: «al darle al ESC que
+## aparezca un apartado para ver las misiones»): el mismo panel que en la portada,
+## encima de la pausa. Sigue en la pausa porque cuelga de este nodo (ALWAYS).
+var _boton_misiones: Button
+var _misiones: PanelMisiones
 
 
 func _ready() -> void:
@@ -40,12 +45,45 @@ func _ready() -> void:
 	var estadisticas := Estadisticas.boton()
 	$Centro/Caja.add_child(estadisticas)
 	$Centro/Caja.move_child(estadisticas, $Centro/Caja/HuecoVolumen.get_index())
+	_montar_misiones()
+
+
+## Copiado de «Reiniciar partida», para que sea igual que los de la escena, y
+## debajo de «Continuar».
+func _montar_misiones() -> void:
+	_boton_misiones = $Centro/Caja/BotonReiniciar.duplicate()
+	_boton_misiones.name = "BotonMisiones"
+	$Centro/Caja.add_child(_boton_misiones)
+	$Centro/Caja.move_child(_boton_misiones, _boton_continuar.get_index() + 1)
+	_boton_misiones.pressed.connect(_mostrar_misiones.bind(true))
+	_misiones = PanelMisiones.new()
+	_misiones.cerrado.connect(_mostrar_misiones.bind(false))
+	add_child(_misiones)
+	Misiones.cambiado.connect(_poner_boton_misiones)
+	_poner_boton_misiones()
+
+
+## «Misiones · 2» si hay para reclamar, como en la portada.
+func _poner_boton_misiones() -> void:
+	var cuantas := Misiones.por_reclamar()
+	_boton_misiones.text = "Misiones · %d" % cuantas if cuantas > 0 else "Misiones"
+
+
+func _mostrar_misiones(visible_ahora: bool) -> void:
+	if visible_ahora:
+		_misiones.abrir()
+		return
+	_misiones.visible = false
+	_boton_misiones.grab_focus()
 
 
 func _unhandled_input(evento: InputEvent) -> void:
 	if not evento.is_action_pressed("pausar"):
 		return
-	if visible:
+	if _misiones.visible:
+		# Escape cierra las misiones y vuelve a la pausa, sin quitarla.
+		_mostrar_misiones(false)
+	elif visible:
 		continuar()
 	elif not GestorProgreso.partida_terminada:
 		pausar()
@@ -79,6 +117,7 @@ func pausar() -> void:
 
 func continuar() -> void:
 	visible = false
+	_misiones.visible = false
 	get_tree().paused = false
 	# Sin esto el boton se quedaria con el foco, escondido, y un Enter o un
 	# Espacio en mitad de la partida lo pulsaria.

@@ -565,7 +565,9 @@ de la escena movido por `MenuPrincipal._montar_engranaje`, `assets/iconos/engran
     cuenta lo que ve morir.
   - **Portada**: botón «Misiones» detrás de *Gacha* («Misiones · N» si hay por
     reclamar) y `PanelMisiones` (`scripts/panel_misiones.gd`) con barras, recompensa,
-    cuenta atrás y Reclamar. Las 14 de partida (8 diarias a 5 💎, 6 semanales de 15 a
+    cuenta atrás y Reclamar. **También en la pausa** (Escape en la partida, Matías el
+    mismo día): botón «Misiones» debajo de *Continuar* en `MenuPausa`, que abre el mismo
+    panel; Escape lo cierra y vuelve a la pausa. Las 14 de partida (8 diarias a 5 💎, 6 semanales de 15 a
     25) dan unos 15 💎 al día y 55 a la semana: **números a ojo**, en cada `.tres`.
   **Probado** sin ventana (periodos, domingo y lunes, semilla, recargar, reponer una que
   falta, contar por tipo, reclamar una vez, cambio de monedas) y en una partida (matar en
