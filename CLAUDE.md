@@ -59,6 +59,8 @@ hechos.
 | Magos y skins sin bastón (para llevar un arma del gacha) | `herramientas/generar_sin_baston.py`, después de `generar_magos.py` o `generar_skins.py` → `atlas_8dir_sin_arma.png` / `atlas_sin_arma.png` y su SpriteFrames junto a cada atlas, con la mano de cada pose en el metadato `manos`. Necesita `resvg-py` (pip), no `rsvg-convert` | volver a ejecutarlo |
 | Armas (gacha de diamantes) | `herramientas/generar_armas.py` (la tabla `ARMAS` y un dibujo SVG por `forma`) → `assets/armas/` (icono y `_grande`) + `resources/armas/*.tres` (`ArmaMago`, con sus `ModoArma`). Necesita `rsvg-convert` | una entrada más en la tabla |
 | Precios, probabilidades y garantías de los gachas | `resources/gacha/{skins,armas}.tres` (`TiradaGacha`) | editando números |
+| Cambio de monedas por diamantes (pestaña «Cambio» del gacha) | `resources/gacha/cambio.tres` (`CambioMoneda`: 1000 monedas → 5 diamantes) | editando números |
+| Misiones diarias y semanales | `resources/misiones/diarias/*.tres` y `semanales/*.tres` (`Mision`: `texto`, `evento`, `enemigos`, `objetivo`, `diamantes`, `monedas`); el id es el nombre del archivo | otro `.tres` en su carpeta; un `evento` nuevo, un aviso más en `ContadorMisiones` |
 | Monedas y diamantes de cada enemigo | `monedas` y `diamantes` en su `.tres` (`TipoEnemigo`) | editando números |
 | Arte de los magos y sus hechizos | `herramientas/generar_magos.py`, de `assets/magos_fuente/` → `assets/mago_<color>/` (atlas, retrato y `hechizos/`, con un `ArteHechizo` por hechizo), y `arte_disparo`/`arte_especial` en el `.tres` del mago. La carga de la ulti del oscuro no es del paquete: la dibuja `generar_carga_vacio.py` (SVG, necesita `rsvg-convert`) en `magos_fuente/hechizos/vacio/agujero_carga.png` | cambiar las tablas del script y volver a ejecutarlo (la carga del oscuro, antes `generar_carga_vacio.py`) |
 | **Arte del castillo** (desde el 2026-11-19): suelo, pared, pilares, bajada, obstáculos y su `_v`, piedrecitas, lo de encima de las mesas, adornos y colgantes de la pared | `herramientas/generar_castillo.py` (zonas, colores, suelos, muro, cara y salida), con las piezas en `castillo_piezas.py` y el dibujo en `castillo_svg.py` → `assets/castillo/<zona>/` (piezas + `catalogo.tres`) y `assets/castillo/piso_NN/` (suelo, muro, cara + `estilo_borde.tres`). Necesita `rsvg-convert`. **Sus suelo, muro y cara ya no son los que usa el juego**: después hay que ejecutar el de la fila siguiente | cambiar sus tablas (`ZONAS`, `PISOS`, `piezas_de`) y volver a ejecutarlo |
@@ -437,8 +439,8 @@ de la escena movido por `MenuPrincipal._montar_engranaje`, `assets/iconos/engran
     jefe, 200) y `diamantes` (solo el jefe, 10), que da `Enemigo._dar_botin` al
     morir, con su número (estilos `MONEDA` y `DIAMANTE`); en cooperativo, a cada
     ordenador. Se ve en `Monedero` (`scripts/monedero.gd`, en el HUD, la portada y
-    el gacha). **Solo hay un jefe, en el piso 12: hasta que lo mates no hay
-    diamantes.** En debug, F9 da 1000 monedas y 50 diamantes (`AtajosPrueba`).
+    el gacha). **Solo hay un jefe, en el piso 12**; desde el 2026-12-01 los
+    diamantes salen también de las misiones y del cambio de monedas. En debug, F9 da 1000 monedas y 50 diamantes (`AtajosPrueba`).
   - **Gachas** (rehechos el 2026-11-05, Matías: «mejora ambas cosas» y «la
     transición es muy básica»): botón *Gacha* de la portada, `PanelGacha`
     (`scripts/panel_gacha.gd`, por código). Pestañas de skins y armas; a la
@@ -538,6 +540,36 @@ de la escena movido por `MenuPrincipal._montar_engranaje`, `assets/iconos/engran
   El gacha nuevo (2026-11-05), probado sin ventana (reparto, garantía, diez, guardado)
   y con capturas de la pantalla, la ficha y cada paso de las cinemáticas, y la Fénix
   con la Corona puestas en una partida.
+- **Misiones diarias y semanales, y cambio de monedas por diamantes** (2026-12-01,
+  Matías: «en la tienda de gacha pon un apartado para poder intercambiar 1000 monedas
+  por 5 diamantes» y «misiones, como por ejemplo que al matar a 100 murciélagos te dé 5
+  diamantes [...] diarias que cambien cada 24 horas y otras semanales que cambien cada 7
+  días»). Diseño y plan en `docs/superpowers/`. Eligió: cambian a las 00:00 del
+  ordenador (las semanales, el lunes), 3 de cada, y se cobran con «Reclamar».
+  - **Cambio**: tercera pestaña del gacha, ×1 y ×10 (`Coleccion.cambiar`, guarda al
+    momento). Antes los diamantes solo los daba el jefe.
+  - **Autoload `Misiones`** (`scripts/misiones.gd`, el último de la lista; `Parches`
+    sigue el primero): de cada carpeta elige 3 con `hash("<tipo>|<periodo>")`, así que
+    **todo el equipo tiene las mismas** el mismo día. **Las elegidas se guardan** al
+    empezar el periodo (con el lanzador se puede cambiar de versión a mitad de día); solo
+    se repone la que falte. Progreso cortado en el objetivo, `completada` una vez,
+    `reclamar` una vez. Lo no cobrado se pierde al cambiar. En `user://misiones.cfg`
+    (aparte de la colección). **Pruebas: `Misiones.usar_archivo` y `usar_fecha`.**
+  - **`ContadorMisiones`** (`scripts/contador_misiones.gd`), que crea Principal junto al
+    registro: cuenta `matar` (por tipo, también el jefe), `monedas` (las del botín),
+    `salas`, `secreta`, `ventajas` (no el vendaje), `piso` (el más hondo), `partidas` y
+    `victoria`, y avisa en el HUD al completar una. No cuenta en una escena de prueba sin
+    `Misiones.usar_archivo` ni tras usar los atajos (F1…). En cooperativo cada ordenador
+    cuenta lo que ve morir.
+  - **Portada**: botón «Misiones» detrás de *Gacha* («Misiones · N» si hay por
+    reclamar) y `PanelMisiones` (`scripts/panel_misiones.gd`) con barras, recompensa,
+    cuenta atrás y Reclamar. Las 14 de partida (8 diarias a 5 💎, 6 semanales de 15 a
+    25) dan unos 15 💎 al día y 55 a la semana: **números a ojo**, en cada `.tres`.
+  **Probado** sin ventana (periodos, domingo y lunes, semilla, recargar, reponer una que
+  falta, contar por tipo, reclamar una vez, cambio de monedas) y en una partida (matar en
+  el piso 2, el jefe del 12, el aviso, trucos), con capturas del panel, la portada y la
+  pestaña Cambio. **El cooperativo con dos juegos y un móvil de verdad, no. Nadie lo ha
+  jugado.** Al pasar a `main`, Android no tiene parche esa vez (cambió `project.godot`).
 - **Arte nuevo de los cuatro magos y sus hechizos** (2026-11-04, lo trajo
   Matías: `vacio_magos_y_hechizos.zip`, con su LEEME en
   `assets/magos_fuente/`). Piromante = rojo, Envenenador = verde, Criomante =
