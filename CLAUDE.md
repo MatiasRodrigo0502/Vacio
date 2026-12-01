@@ -1193,12 +1193,12 @@ de la escena movido por `MenuPrincipal._montar_engranaje`, `assets/iconos/engran
   - cada piso tiene su roca, su cara, sus **pilares** de puerta y sus piezas.
     La roca del fondo de todo el piso es la misma, más oscura (`Piso._draw`).
   El **rastrillo** de las puertas es igual en todos los pisos: baja al
-  cerrarse y sube al abrirse (0,22 s). **Siempre de pie en la pantalla** (2026-12-01,
-  Matías): barrotes verticales y puntas hacia abajo en todas las puertas, también en las
-  de los lados (antes salía girado, tumbado y con las puntas hacia la sala) y en las de
-  abajo (antes, puntas hacia arriba). En las de los lados se alargan los barrotes
-  repitiendo su parte de `reja.png` (`BARROTES_REJA`) y las puntas no se estiran
-  (`Sala._pintar_reja`).
+  cerrarse y sube al abrirse (0,22 s). **Baja desde arriba de la pantalla** (2026-12-01, Matías): en
+  las puertas de arriba y abajo, de pie (barrotes verticales, puntas hacia abajo; en las de
+  abajo antes apuntaban hacia arriba); en las de los lados, **barras horizontales** de lado
+  a lado del hueco y sin puntas, como una ventana con rejas: la parte de los barrotes de
+  `reja.png` (`BARROTES_REJA`) girada y repetida (`Sala._reja_de_lado`). Antes las de
+  los lados salían giradas, con las puntas hacia la sala. También en vertical.
 - **Piedras pequeñas**: decoración sin colisión. Treinta chinas sólidas por piso
   harían el movimiento un engancharse continuo.
 - **Enemigos** (nuevos desde el 2026-11-04: Matías trajo `vacio_completo.zip`, «cambia

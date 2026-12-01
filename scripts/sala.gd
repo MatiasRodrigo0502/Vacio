@@ -969,12 +969,10 @@ func _pintar_sombra_pasillo(direccion: Vector2i) -> void:
 ##
 ## Se dibuja en el espacio de la puerta: el mismo rastrillo girado para que
 ## las puntas miren siempre hacia la sala, como las puertas de Isaac.
-## El rastrillo, siempre de pie en la pantalla: barrotes verticales y puntas hacia
-## abajo, bajando desde arriba (Matias, 2026-12-01: en las puertas de los lados se veia
-## girado, con los barrotes tumbados y las puntas hacia la sala). En las de arriba y
-## abajo el hueco es ancho y bajo, y cabe la textura tal cual; en las de los lados es
-## estrecho y alto: se coge el trozo del medio (los barrotes a la misma distancia) y
-## los barrotes se alargan repitiendo su parte, con las puntas debajo sin estirar.
+## El rastrillo, que baja desde arriba de la pantalla (Matias, 2026-12-01). En las
+## puertas de arriba y abajo, de pie: barrotes verticales y puntas hacia abajo. En las
+## de los lados, barras horizontales de lado a lado del hueco, sin puntas, como una
+## ventana con rejas (antes salia la de arriba girada, con las puntas hacia la sala).
 ## En vertical (Vista) se pinta en la pantalla, como los pilares.
 func _pintar_reja(direccion: Vector2i) -> void:
 	var giro := Vista.giro
@@ -988,6 +986,10 @@ func _pintar_reja(direccion: Vector2i) -> void:
 	draw_set_transform(Vector2.ZERO, giro)
 	# Fondo oscuro detras de los barrotes: por el hueco ya no se ve el pasillo.
 	draw_rect(Rect2(caja.position, Vector2(caja.size.x, visible_alto)), Color(0.03, 0.02, 0.02, 0.55))
+	if caja.size.y > caja.size.x:
+		_reja_de_lado(caja, visible_alto, giro)
+		draw_set_transform(Vector2.ZERO)
+		return
 	var tam := REJA.get_size()
 	# Los pixeles de la textura salen a su tamano (es de 130 x 64, lo que mide el hueco
 	# de arriba): de ancho se coge lo que cabe, centrado.
@@ -1003,6 +1005,23 @@ func _pintar_reja(direccion: Vector2i) -> void:
 		_trozo_reja(caja, Rect2(x_fuente, BARROTES_REJA - alto, ancho_fuente, alto), y - alto)
 		y -= alto
 	draw_set_transform(Vector2.ZERO)
+
+
+## La de una puerta de los lados: la parte de los barrotes de reja.png girada un cuarto
+## de vuelta, asi los barrotes quedan acostados y los travesanos de pie, repetida a lo
+## ancho del hueco. Al bajar se ve su parte de abajo, como el rastrillo de arriba.
+func _reja_de_lado(caja: Rect2, visible_alto: float, giro: float) -> void:
+	var largo := minf(visible_alto, REJA.get_size().x)
+	var x := 0.0
+	while x < caja.size.x - 0.01:
+		var ancho := minf(BARROTES_REJA, caja.size.x - x)
+		# Girado +90 grados: x de la textura hacia abajo en la pantalla, y hacia la
+		# izquierda. El origen es la esquina de arriba a la derecha de este trozo.
+		var origen := Vector2(caja.position.x + x + ancho, caja.position.y)
+		draw_set_transform(origen.rotated(giro), giro + PI * 0.5)
+		draw_texture_rect_region(REJA, Rect2(0.0, 0.0, largo, ancho),
+			Rect2(REJA.get_size().x - largo, 0.0, largo, ancho))
+		x += ancho
 
 
 ## Un trozo de la textura del rastrillo puesto con su parte de arriba en 'y', sin lo
