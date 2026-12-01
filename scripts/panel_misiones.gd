@@ -238,6 +238,9 @@ func _estilo_reclamar(boton: Button) -> void:
 		caja.bg_color = estados[estado]
 		caja.set_corner_radius_all(6)
 		if estado == "focus":
+			# Solo el borde: el foco se pinta encima de los otros estados, y opaco
+			# tapaba el apagado.
+			caja.draw_center = false
 			caja.border_color = Color.WHITE
 			caja.set_border_width_all(2)
 		boton.add_theme_stylebox_override(estado, caja)

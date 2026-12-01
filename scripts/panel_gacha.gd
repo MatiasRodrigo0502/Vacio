@@ -33,11 +33,7 @@ var _boton_armas: Button
 var _boton_cambio: Button
 ## Las dos columnas de tirar y la coleccion; la pestana «Cambio» las tapa.
 var _cuerpo: HBoxContainer
-var _vista_cambio: Control
-var _texto_cambio: Label
-var _cambio_uno: Button
-var _cambio_diez: Button
-var _estado_cambio: Label
+var _vista_cambio: VistaCambio
 var _escaparate: Control
 var _giro_escaparate: GiroGacha
 var _destacados: Array = []
@@ -79,7 +75,7 @@ func _ready() -> void:
 	caja.add_child(_cuerpo)
 	_cuerpo.add_child(_columna_tirar())
 	_cuerpo.add_child(_columna_coleccion())
-	_vista_cambio = _columna_cambio()
+	_vista_cambio = VistaCambio.new()
 	_vista_cambio.visible = false
 	caja.add_child(_vista_cambio)
 	_detalle = DetalleGacha.new()
@@ -100,8 +96,7 @@ func abrir() -> void:
 	visible = true
 	_rellenar()
 	if _vista_cambio.visible:
-		_poner_cambio()
-		_cambio_uno.grab_focus()
+		_vista_cambio.abrir()
 	else:
 		_boton_uno.grab_focus()
 
@@ -253,37 +248,7 @@ func _columna_coleccion() -> Control:
 	return columna
 
 
-# --- Cambio de monedas por diamantes ------------------------------------------
-
-## En el sitio de las dos columnas: cuanto cuesta, los botones y lo que ha pasado.
-## El dinero que se tiene ya lo dice el monedero de la cabecera.
-func _columna_cambio() -> Control:
-	var centro := CenterContainer.new()
-	centro.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var columna := VBoxContainer.new()
-	columna.custom_minimum_size = Vector2(440.0, 0.0)
-	columna.add_theme_constant_override("separation", 16)
-	centro.add_child(columna)
-	var titulo := _etiqueta("Cambiar monedas por diamantes", 26, COLOR_TITULO)
-	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	columna.add_child(titulo)
-	_texto_cambio = _etiqueta("", 20, COLOR_TEXTO)
-	_texto_cambio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	columna.add_child(_texto_cambio)
-	var botones := HBoxContainer.new()
-	botones.add_theme_constant_override("separation", 10)
-	columna.add_child(botones)
-	_cambio_uno = _boton_tirar()
-	_cambio_uno.pressed.connect(_cambiar.bind(1))
-	botones.add_child(_cambio_uno)
-	_cambio_diez = _boton_tirar()
-	_cambio_diez.pressed.connect(_cambiar.bind(10))
-	botones.add_child(_cambio_diez)
-	_estado_cambio = _etiqueta("", 15, COLOR_APAGADO)
-	_estado_cambio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	columna.add_child(_estado_cambio)
-	return centro
-
+# --- Cambio de monedas por diamantes (VistaCambio) ----------------------------
 
 func _ver_cambio() -> void:
 	_boton_skins.set_pressed_no_signal(false)
@@ -291,29 +256,7 @@ func _ver_cambio() -> void:
 	_boton_cambio.set_pressed_no_signal(true)
 	_cuerpo.visible = false
 	_vista_cambio.visible = true
-	_estado_cambio.text = ""
-	_poner_cambio()
-
-
-func _poner_cambio() -> void:
-	var c := Coleccion.cambio
-	_texto_cambio.text = "%d monedas → %d diamantes" % [c.monedas, c.diamantes]
-	for boton: Button in [_cambio_uno, _cambio_diez]:
-		var veces := 1 if boton == _cambio_uno else 10
-		boton.text = "Cambiar ×%d
-%d monedas → %d diamantes" % [veces, c.monedas * veces, c.diamantes * veces]
-		boton.disabled = not Coleccion.puede_cambiar(c, veces)
-	if not Coleccion.puede_cambiar(c) and _estado_cambio.text.is_empty():
-		_estado_cambio.text = "No tienes monedas bastantes: las dan los enemigos."
-
-
-func _cambiar(veces: int) -> void:
-	var c := Coleccion.cambio
-	if not Coleccion.cambiar(c, veces):
-		return
-	Sonido.tocar(&"gacha_carta")
-	_estado_cambio.text = "Has cambiado %d monedas por %d diamantes." % [c.monedas * veces, c.diamantes * veces]
-	_poner_cambio()
+	_vista_cambio.abrir()
 
 
 func _etiqueta(texto: String, tamano: int, color: Color) -> Label:
@@ -346,7 +289,7 @@ func _al_cambiar() -> void:
 	if visible:
 		_poner_botones()
 		_probabilidades.queue_redraw()
-		_poner_cambio()
+		_vista_cambio.actualizar()
 
 
 func _rellenar() -> void:

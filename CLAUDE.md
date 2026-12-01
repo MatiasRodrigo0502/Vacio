@@ -546,8 +546,12 @@ de la escena movido por `MenuPrincipal._montar_engranaje`, `assets/iconos/engran
   diamantes [...] diarias que cambien cada 24 horas y otras semanales que cambien cada 7
   días»). Diseño y plan en `docs/superpowers/`. Eligió: cambian a las 00:00 del
   ordenador (las semanales, el lunes), 3 de cada, y se cobran con «Reclamar».
-  - **Cambio**: tercera pestaña del gacha, ×1 y ×10 (`Coleccion.cambiar`, guarda al
-    momento). Antes los diamantes solo los daba el jefe.
+  - **Cambio**: tercera pestaña del gacha (`VistaCambio`, `scripts/vista_cambio.gd`;
+    rehecha el mismo día, Matías: «es muy básica»): un mostrador con el cambio dibujado
+    (monedas, flecha que corre, diamante con halo), la cantidad con − / + y ×1, ×5, ×10 y
+    Máx (hasta 99), lo que se paga y recibe y con cuánto se queda uno (o cuánto falta), y
+    al cambiar las monedas vuelan al diamante. `Coleccion.cambiar` guarda al momento.
+    Antes los diamantes solo los daba el jefe.
   - **Autoload `Misiones`** (`scripts/misiones.gd`, el último de la lista; `Parches`
     sigue el primero): de cada carpeta elige 3 con `hash("<tipo>|<periodo>")`, así que
     **todo el equipo tiene las mismas** el mismo día. **Las elegidas se guardan** al
