@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Mision" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/mision.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/tipo_enemigo.gd" id="9_tipo"]
+[ext_resource type="Resource" path="res://resources/enemigos/golem_corteza.tres" id="2_enemigo"]
+[ext_resource type="Resource" path="res://resources/enemigos/golem_manto.tres" id="3_enemigo"]
+[ext_resource type="Resource" path="res://resources/enemigos/golem_nucleo.tres" id="4_enemigo"]
+
+[resource]
+script = ExtResource("1_script")
+texto = "Mata 60 gólems"
+evento = &"matar"
+enemigos = Array[ExtResource("9_tipo")]([ExtResource("2_enemigo"), ExtResource("3_enemigo"), ExtResource("4_enemigo")])
+objetivo = 60
+diamantes = 5

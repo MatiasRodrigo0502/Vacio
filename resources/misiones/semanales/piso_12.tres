@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Mision" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/mision.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+texto = "Llega al piso 12"
+evento = &"piso"
+objetivo = 12
+diamantes = 20

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="Mision" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/mision.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/tipo_enemigo.gd" id="9_tipo"]
+[ext_resource type="Resource" path="res://resources/jefes/corazon_nucleo.tres" id="2_enemigo"]
+
+[resource]
+script = ExtResource("1_script")
+texto = "Vence al Corazón del Núcleo"
+evento = &"matar"
+enemigos = Array[ExtResource("9_tipo")]([ExtResource("2_enemigo")])
+objetivo = 1
+diamantes = 25
