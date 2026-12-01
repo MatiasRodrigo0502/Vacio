@@ -15,6 +15,16 @@ const COLOR_APAGADO := PanelGacha.COLOR_APAGADO
 const COLOR_HECHA := Color(0.55, 0.9, 0.55)
 const FONDO := PanelGacha.FONDO
 const ALTO_FILA: float = 58.0
+## La barra y Reclamar, que destaquen sobre el fondo oscuro (Matias, 2026-12-01: «se
+## ve muy parecido al color del fondo y no se distingue muy bien»): carril negro con
+## borde, relleno dorado mientras avanza y verde al completarla; Reclamar en dorado
+## con la letra oscura y un brillo que late, y su fila con borde dorado.
+const COLOR_DORADO := Color(1.0, 0.74, 0.36)
+const COLOR_RELLENO := Color(0.95, 0.66, 0.22)
+const COLOR_RELLENO_HECHO := Color(0.42, 0.86, 0.42)
+const COLOR_CARRIL := Color(0.0, 0.0, 0.0, 0.6)
+const COLOR_BORDE_CARRIL := Color(1.0, 1.0, 1.0, 0.22)
+const COLOR_LETRA_RECLAMAR := Color(0.16, 0.08, 0.02)
 
 var _lista: VBoxContainer
 var _volver: Button
@@ -158,6 +168,10 @@ func _fila(mision: Mision) -> Control:
 	caja.content_margin_bottom = 6.0
 	fondo.add_theme_stylebox_override("panel", caja)
 	fondo.custom_minimum_size.y = ALTO_FILA
+	if Misiones.completa(mision) and not Misiones.cobrada(mision):
+		caja.bg_color = Color(COLOR_DORADO, 0.1)
+		caja.border_color = COLOR_DORADO
+		caja.set_border_width_all(2)
 	var fila := HBoxContainer.new()
 	fila.add_theme_constant_override("separation", 16)
 	fondo.add_child(fila)
@@ -176,7 +190,9 @@ func _fila(mision: Mision) -> Control:
 	barra.show_percentage = false
 	barra.max_value = mision.objetivo
 	barra.value = Misiones.progreso(mision)
-	barra.custom_minimum_size = Vector2(0.0, 12.0)
+	barra.custom_minimum_size = Vector2(0.0, 14.0)
+	barra.add_theme_stylebox_override("background", _caja_barra(COLOR_CARRIL, COLOR_BORDE_CARRIL))
+	barra.add_theme_stylebox_override("fill", _caja_barra(COLOR_RELLENO_HECHO if completa else COLOR_RELLENO, Color.TRANSPARENT))
 	barra.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	barra.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	avance.add_child(barra)
@@ -196,10 +212,41 @@ func _fila(mision: Mision) -> Control:
 		reclamar.name = "Reclamar"
 		reclamar.text = "Reclamar"
 		reclamar.custom_minimum_size = Vector2(140.0, 40.0)
-		reclamar.add_theme_font_size_override("font_size", 17)
+		reclamar.add_theme_font_size_override("font_size", 18)
+		_estilo_reclamar(reclamar)
 		reclamar.pressed.connect(_reclamar.bind(mision, reclamar))
 		derecha.add_child(reclamar)
 	return fondo
+
+
+func _caja_barra(color: Color, borde: Color) -> StyleBoxFlat:
+	var caja := StyleBoxFlat.new()
+	caja.bg_color = color
+	caja.set_corner_radius_all(5)
+	if borde.a > 0.0:
+		caja.border_color = borde
+		caja.set_border_width_all(1)
+	return caja
+
+
+func _estilo_reclamar(boton: Button) -> void:
+	var estados := {"normal": COLOR_DORADO, "hover": COLOR_DORADO.lightened(0.2),
+		"pressed": COLOR_DORADO.darkened(0.2), "focus": COLOR_DORADO.lightened(0.2),
+		"disabled": COLOR_DORADO.darkened(0.5)}
+	for estado: String in estados:
+		var caja := StyleBoxFlat.new()
+		caja.bg_color = estados[estado]
+		caja.set_corner_radius_all(6)
+		if estado == "focus":
+			caja.border_color = Color.WHITE
+			caja.set_border_width_all(2)
+		boton.add_theme_stylebox_override(estado, caja)
+	for color in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		boton.add_theme_color_override(color, COLOR_LETRA_RECLAMAR)
+	# Late despacio: lo que se puede cobrar se ve de un vistazo.
+	var latido := boton.create_tween().set_loops()
+	latido.tween_property(boton, "self_modulate", Color(1.25, 1.25, 1.25), 0.6).set_trans(Tween.TRANS_SINE)
+	latido.tween_property(boton, "self_modulate", Color.WHITE, 0.6).set_trans(Tween.TRANS_SINE)
 
 
 ## Lo que da: un diamante dibujado como el del monedero y el numero (y las monedas,
