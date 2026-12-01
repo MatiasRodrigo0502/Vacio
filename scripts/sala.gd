@@ -51,7 +51,7 @@ const ESTILO_POR_DEFECTO := preload("res://assets/bordes/piso_03/estilo_borde.tr
 ## igual en todos los pisos: el hierro de las puertas es del que las puso.
 const REJA := preload("res://assets/bordes/reja.png")
 ## Alto de la parte de los barrotes en reja.png (con sus dos travesanos); debajo van
-## las puntas. Si el hueco fuera mas alto que la textura, se repite.
+## las puntas. En las puertas de los lados se repite para alargar los barrotes.
 const BARROTES_REJA: float = 40.0
 ## Luz de la roca vista desde arriba. Algo apagada: es el marco de la sala, y
 ## lo que se mira es lo de dentro.
@@ -969,19 +969,19 @@ func _pintar_sombra_pasillo(direccion: Vector2i) -> void:
 ##
 ## Se dibuja en el espacio de la puerta: el mismo rastrillo girado para que
 ## las puntas miren siempre hacia la sala, como las puertas de Isaac.
-## El rastrillo, siempre el mismo y horizontal en la pantalla (Matias, 2026-12-01:
-## «las quiero horizontales a la pantalla, no a la puerta»): de pie, con los barrotes
-## verticales y las puntas hacia abajo, mas ancho que alto, y bajando desde arriba. En
-## las puertas de los lados va centrado en el hueco, que es estrecho y alto, y asoma por
-## los dos lados (antes se giraba con la puerta y salia una tira alta). En vertical
-## (Vista) se pinta en la pantalla, como los pilares.
+## El rastrillo, siempre de pie en la pantalla y llenando el hueco: barrotes verticales
+## y puntas hacia abajo, bajando desde arriba (Matias, 2026-12-01, la eligio entre
+## cuatro: en las de los lados se giraba con la puerta, tumbado y con las puntas hacia
+## la sala; en las de abajo apuntaba hacia arriba). En las de arriba y abajo el hueco es
+## ancho y bajo, y cabe la textura tal cual; en las de los lados es estrecho y alto: se
+## coge el trozo del medio (los barrotes a la misma distancia) y los barrotes se alargan
+## repitiendo su parte, con las puntas debajo sin estirar. En vertical (Vista) se pinta
+## en la pantalla, como los pilares.
 func _pintar_reja(direccion: Vector2i) -> void:
 	var giro := Vista.giro
 	var hueco := _hueco(direccion)
 	var tumbado := absf(sin(giro)) > 0.5
 	var medida := Vector2(hueco.size.y, hueco.size.x) if tumbado else hueco.size
-	if medida.y > medida.x:
-		medida = Vector2(ANCHO_PUERTA, GROSOR_MURO)
 	var caja := Rect2(hueco.get_center().rotated(-giro) - medida * 0.5, medida)
 	var visible_alto := caja.size.y * _reja
 	if visible_alto <= 0.0:
