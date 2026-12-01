@@ -22,6 +22,7 @@ const CARPETA_SKINS := "res://resources/skins"
 const CARPETA_ARMAS := "res://resources/armas"
 const RUTA_GACHA_SKINS := "res://resources/gacha/skins.tres"
 const RUTA_GACHA_ARMAS := "res://resources/gacha/armas.tres"
+const RUTA_CAMBIO := "res://resources/gacha/cambio.tres"
 ## Se guarda un momento despues de ganar algo, no por cada enemigo.
 const ESPERA_GUARDAR: float = 1.0
 
@@ -31,6 +32,8 @@ var skins: Array[SkinMago] = []
 var armas: Array[ArmaMago] = []
 var gacha_skins: TiradaGacha
 var gacha_armas: TiradaGacha
+## Monedas por diamantes, en la pestana «Cambio» del gacha.
+var cambio: CambioMoneda
 
 ## Donde se guarda. Las pruebas lo cambian (usar_archivo) para no tocar la
 ## coleccion de quien las lanza.
@@ -52,6 +55,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	gacha_skins = load(RUTA_GACHA_SKINS)
 	gacha_armas = load(RUTA_GACHA_ARMAS)
+	cambio = load(RUTA_CAMBIO)
 	for ruta in _listar(CARPETA_SKINS):
 		skins.append(load(ruta))
 	for ruta in _listar(CARPETA_ARMAS):
@@ -81,6 +85,22 @@ func dinero_de(tirada: TiradaGacha) -> int:
 
 func puede_tirar(tirada: TiradaGacha, veces: int = 1) -> bool:
 	return dinero_de(tirada) >= tirada.coste_de(veces)
+
+
+func puede_cambiar(que: CambioMoneda, veces: int = 1) -> bool:
+	return veces > 0 and monedas >= que.monedas * veces
+
+
+## Monedas por diamantes. Se guarda al momento, como una tirada: es dinero que se
+## gasta. Devuelve false, sin tocar nada, si no llegan las monedas.
+func cambiar(que: CambioMoneda, veces: int = 1) -> bool:
+	if not puede_cambiar(que, veces):
+		return false
+	monedas -= que.monedas * veces
+	diamantes += que.diamantes * veces
+	guardar()
+	cambiado.emit()
+	return true
 
 
 ## Una tirada: paga, saca un tier segun sus probabilidades y, de ese tier, una

@@ -1,4 +1,5 @@
-## El gacha, en el menu: dos pestanas (skins con monedas y armas con diamantes).
+## El gacha, en el menu: dos pestanas (skins con monedas y armas con diamantes), y
+## una tercera, «Cambio», para pasar monedas a diamantes (2026-12-01).
 ## Pedido por Matias el 2026-11-04 y rehecho el 2026-11-05 («mejora el gacha»):
 ##
 ## - a la izquierda, el escaparate (lo mas raro que puede salir, dando vueltas),
@@ -29,6 +30,14 @@ const CAMBIO_ESCAPARATE: float = 3.5
 var _tirada: TiradaGacha
 var _boton_skins: Button
 var _boton_armas: Button
+var _boton_cambio: Button
+## Las dos columnas de tirar y la coleccion; la pestana «Cambio» las tapa.
+var _cuerpo: HBoxContainer
+var _vista_cambio: Control
+var _texto_cambio: Label
+var _cambio_uno: Button
+var _cambio_diez: Button
+var _estado_cambio: Label
 var _escaparate: Control
 var _giro_escaparate: GiroGacha
 var _destacados: Array = []
@@ -64,12 +73,15 @@ func _ready() -> void:
 	caja.add_theme_constant_override("separation", 12)
 	margen.add_child(caja)
 	caja.add_child(_cabecera())
-	var cuerpo := HBoxContainer.new()
-	cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cuerpo.add_theme_constant_override("separation", 22)
-	caja.add_child(cuerpo)
-	cuerpo.add_child(_columna_tirar())
-	cuerpo.add_child(_columna_coleccion())
+	_cuerpo = HBoxContainer.new()
+	_cuerpo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_cuerpo.add_theme_constant_override("separation", 22)
+	caja.add_child(_cuerpo)
+	_cuerpo.add_child(_columna_tirar())
+	_cuerpo.add_child(_columna_coleccion())
+	_vista_cambio = _columna_cambio()
+	_vista_cambio.visible = false
+	caja.add_child(_vista_cambio)
 	_detalle = DetalleGacha.new()
 	_detalle.cerrado.connect(func() -> void: _rellenar())
 	add_child(_detalle)
@@ -87,7 +99,11 @@ func abrir() -> void:
 	_detalle.visible = false
 	visible = true
 	_rellenar()
-	_boton_uno.grab_focus()
+	if _vista_cambio.visible:
+		_poner_cambio()
+		_cambio_uno.grab_focus()
+	else:
+		_boton_uno.grab_focus()
 
 
 func _process(delta: float) -> void:
@@ -130,6 +146,14 @@ func _cabecera() -> Control:
 	_boton_armas.button_group = grupo
 	fila.add_child(_boton_skins)
 	fila.add_child(_boton_armas)
+	_boton_cambio = Button.new()
+	_boton_cambio.text = "Cambio"
+	_boton_cambio.toggle_mode = true
+	_boton_cambio.button_group = grupo
+	_boton_cambio.custom_minimum_size = Vector2(190.0, 40.0)
+	_boton_cambio.add_theme_font_size_override("font_size", 17)
+	_boton_cambio.pressed.connect(_ver_cambio)
+	fila.add_child(_boton_cambio)
 	var hueco := Control.new()
 	hueco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fila.add_child(hueco)
@@ -229,6 +253,69 @@ func _columna_coleccion() -> Control:
 	return columna
 
 
+# --- Cambio de monedas por diamantes ------------------------------------------
+
+## En el sitio de las dos columnas: cuanto cuesta, los botones y lo que ha pasado.
+## El dinero que se tiene ya lo dice el monedero de la cabecera.
+func _columna_cambio() -> Control:
+	var centro := CenterContainer.new()
+	centro.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var columna := VBoxContainer.new()
+	columna.custom_minimum_size = Vector2(440.0, 0.0)
+	columna.add_theme_constant_override("separation", 16)
+	centro.add_child(columna)
+	var titulo := _etiqueta("Cambiar monedas por diamantes", 26, COLOR_TITULO)
+	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	columna.add_child(titulo)
+	_texto_cambio = _etiqueta("", 20, COLOR_TEXTO)
+	_texto_cambio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	columna.add_child(_texto_cambio)
+	var botones := HBoxContainer.new()
+	botones.add_theme_constant_override("separation", 10)
+	columna.add_child(botones)
+	_cambio_uno = _boton_tirar()
+	_cambio_uno.pressed.connect(_cambiar.bind(1))
+	botones.add_child(_cambio_uno)
+	_cambio_diez = _boton_tirar()
+	_cambio_diez.pressed.connect(_cambiar.bind(10))
+	botones.add_child(_cambio_diez)
+	_estado_cambio = _etiqueta("", 15, COLOR_APAGADO)
+	_estado_cambio.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	columna.add_child(_estado_cambio)
+	return centro
+
+
+func _ver_cambio() -> void:
+	_boton_skins.set_pressed_no_signal(false)
+	_boton_armas.set_pressed_no_signal(false)
+	_boton_cambio.set_pressed_no_signal(true)
+	_cuerpo.visible = false
+	_vista_cambio.visible = true
+	_estado_cambio.text = ""
+	_poner_cambio()
+
+
+func _poner_cambio() -> void:
+	var c := Coleccion.cambio
+	_texto_cambio.text = "%d monedas → %d diamantes" % [c.monedas, c.diamantes]
+	for boton: Button in [_cambio_uno, _cambio_diez]:
+		var veces := 1 if boton == _cambio_uno else 10
+		boton.text = "Cambiar ×%d
+%d monedas → %d diamantes" % [veces, c.monedas * veces, c.diamantes * veces]
+		boton.disabled = not Coleccion.puede_cambiar(c, veces)
+	if not Coleccion.puede_cambiar(c) and _estado_cambio.text.is_empty():
+		_estado_cambio.text = "No tienes monedas bastantes: las dan los enemigos."
+
+
+func _cambiar(veces: int) -> void:
+	var c := Coleccion.cambio
+	if not Coleccion.cambiar(c, veces):
+		return
+	Sonido.tocar(&"gacha_carta")
+	_estado_cambio.text = "Has cambiado %d monedas por %d diamantes." % [c.monedas * veces, c.diamantes * veces]
+	_poner_cambio()
+
+
 func _etiqueta(texto: String, tamano: int, color: Color) -> Label:
 	var etiqueta := Label.new()
 	etiqueta.text = texto
@@ -244,6 +331,9 @@ func _elegir(tirada: TiradaGacha) -> void:
 	_tirada = tirada
 	_boton_skins.set_pressed_no_signal(tirada == Coleccion.gacha_skins)
 	_boton_armas.set_pressed_no_signal(tirada == Coleccion.gacha_armas)
+	_boton_cambio.set_pressed_no_signal(false)
+	_vista_cambio.visible = false
+	_cuerpo.visible = true
 	# El escaparate: lo del tier mas alto.
 	_destacados = Coleccion.catalogo_de(tirada).filter(func(cosa: Resource) -> bool: return cosa.tier == tirada.tier_maximo())
 	_destacado = 0
@@ -256,6 +346,7 @@ func _al_cambiar() -> void:
 	if visible:
 		_poner_botones()
 		_probabilidades.queue_redraw()
+		_poner_cambio()
 
 
 func _rellenar() -> void:
@@ -287,7 +378,7 @@ func _poner_botones() -> void:
 	if Coleccion.puede_tirar(_tirada):
 		_estado.text = _texto_repetida()
 	elif _tirada.usa_diamantes:
-		_estado.text = "No tienes diamantes bastantes: solo los da el jefe del piso 12."
+		_estado.text = "No tienes diamantes bastantes: los dan el jefe del piso 12, las misiones y la pestaña Cambio."
 	else:
 		_estado.text = "No tienes monedas bastantes: las dan los enemigos."
 
