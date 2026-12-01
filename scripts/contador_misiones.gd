@@ -20,6 +20,9 @@ var activo: bool = false
 
 var _jugador: Jugador
 var _hud: Hud
+## Los avisos de mision completada que esperan su turno, y el reloj que los da.
+var _avisos: Array[String] = []
+var _reloj_avisos: Timer
 
 
 func _init(jugador: Jugador, hud: Hud) -> void:
@@ -29,7 +32,14 @@ func _init(jugador: Jugador, hud: Hud) -> void:
 
 
 func _ready() -> void:
-	activo = get_parent().get_parent() == get_tree().root or Misiones.archivo_cambiado()
+	_poner_activo()
+	_reloj_avisos = Timer.new()
+	_reloj_avisos.one_shot = true
+	_reloj_avisos.timeout.connect(_siguiente_aviso)
+	add_child(_reloj_avisos)
+	# Reiniciar no vuelve a crear Principal (ni este nodo): los atajos de la partida
+	# anterior no tienen que quitarle las misiones a la nueva.
+	GestorProgreso.partida_reiniciada.connect(_poner_activo)
 	_jugador.mejora_recogida.connect(_al_recoger)
 	GestorProgreso.partida_ganada.connect(_al_ganar)
 	GestorProgreso.partida_perdida.connect(_al_perder)
@@ -42,12 +52,22 @@ func nuevo_piso(numero: int, piso: Piso) -> void:
 		sala.enemigo_muerto.connect(_al_morir_enemigo)
 		sala.despejada.connect(_al_despejar)
 	piso.secreta_descubierta.connect(_al_descubrir)
-	if activo:
-		Misiones.llegar_a_piso(numero)
+	# Al final del fotograma: con F7/F8 el piso cambia antes de que el atajo avise
+	# (marcar_trucos), y saltar de piso no tiene que contar.
+	_llegar.call_deferred(numero)
 
 
 func marcar_trucos() -> void:
 	activo = false
+
+
+func _poner_activo() -> void:
+	activo = get_parent().get_parent() == get_tree().root or Misiones.archivo_cambiado()
+
+
+func _llegar(numero: int) -> void:
+	if activo:
+		Misiones.llegar_a_piso(numero)
 
 
 func _al_morir_enemigo(enemigo: Enemigo) -> void:
@@ -85,6 +105,20 @@ func _al_perder() -> void:
 		Misiones.contar(&"partidas")
 
 
+## El HUD tiene una sola linea de aviso, y lo que completa la mision (la sala
+## secreta, una ventaja) avisa en el mismo fotograma: el de la mision espera a que
+## ese se lea (Hud.DURACION_AVISO), y si se completan varias, van una detras de otra.
 func _al_completar(mision: Mision) -> void:
-	if activo:
-		_hud.avisar("Misión completada: %s" % mision.texto, COLOR_AVISO)
+	if not activo:
+		return
+	_avisos.append("Misión completada: %s" % mision.texto)
+	if _reloj_avisos.is_stopped():
+		_reloj_avisos.start(Hud.DURACION_AVISO)
+
+
+func _siguiente_aviso() -> void:
+	if _avisos.is_empty():
+		return
+	_hud.avisar(_avisos.pop_front(), COLOR_AVISO)
+	if not _avisos.is_empty():
+		_reloj_avisos.start(Hud.DURACION_AVISO)

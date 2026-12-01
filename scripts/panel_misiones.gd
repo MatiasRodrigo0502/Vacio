@@ -17,6 +17,10 @@ const FONDO := PanelGacha.FONDO
 const ALTO_FILA: float = 58.0
 
 var _lista: VBoxContainer
+var _volver: Button
+## Mirar las misiones puede cambiarlas (si acaba de pasar la medianoche), y eso avisa
+## con Misiones.cambiado, que vuelve a rellenar: sin esto, la lista salia dos veces.
+var _rellenando: bool = false
 ## Tipo -> la etiqueta de su cabecera, para la cuenta atras.
 var _cabeceras: Dictionary = {}
 
@@ -59,6 +63,9 @@ func _ready() -> void:
 func abrir() -> void:
 	visible = true
 	_rellenar()
+	# El foco dentro: si no, se queda en el boton de la portada, tapado por el panel,
+	# y con las flechas se pulsan a ciegas los de debajo.
+	_volver.grab_focus()
 
 
 func _draw() -> void:
@@ -71,6 +78,9 @@ func _al_cambiar() -> void:
 
 
 func _rellenar() -> void:
+	if _rellenando:
+		return
+	_rellenando = true
 	for hijo in _lista.get_children():
 		_lista.remove_child(hijo)
 		hijo.queue_free()
@@ -81,6 +91,7 @@ func _rellenar() -> void:
 		_lista.add_child(cabecera)
 		for mision in Misiones.activas(tipo):
 			_lista.add_child(_fila(mision))
+	_rellenando = false
 	_poner_cuentas_atras()
 
 
@@ -121,12 +132,12 @@ func _cabecera() -> Control:
 	var monedero := Monedero.new()
 	monedero.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fila.add_child(monedero)
-	var volver := Button.new()
-	volver.text = "Volver"
-	volver.custom_minimum_size = Vector2(130.0, 40.0)
-	volver.add_theme_font_size_override("font_size", 17)
-	volver.pressed.connect(_cerrar)
-	fila.add_child(volver)
+	_volver = Button.new()
+	_volver.text = "Volver"
+	_volver.custom_minimum_size = Vector2(130.0, 40.0)
+	_volver.add_theme_font_size_override("font_size", 17)
+	_volver.pressed.connect(_cerrar)
+	fila.add_child(_volver)
 	return fila
 
 
@@ -225,6 +236,8 @@ func _reclamar(mision: Mision, boton: Button) -> void:
 	boton.disabled = true
 	if Misiones.reclamar(mision):
 		Sonido.tocar(&"gacha_revelar")
+	# La fila se vuelve a montar y el boton que tenia el foco ya no esta.
+	_volver.grab_focus.call_deferred()
 
 
 func _etiqueta(texto: String, tamano: int, color: Color) -> Label:
