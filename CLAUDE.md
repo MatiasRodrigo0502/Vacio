@@ -148,17 +148,15 @@ durante varias versiones seguidas la agotó (2026-10-14). Para esperar a que
 salga una versión, mejor `git ls-remote --tags origin 'v0.*'`, que no cuenta:
 la etiqueta solo aparece cuando la release ya está publicada.
 
-**Versión de Mac** (2026-10-13, pedida por Matías): `Vacio-mac.zip` con
-`Vacio.app` universal (chip de Apple e Intel), preset «macOS» de
-`export_presets.cfg`. **Solo la saca GitHub**: `instalar_plantillas.py --mac`
-y `EXPORTAR_MAC=1` en el workflow; los hooks locales siguen con Windows y
-Linux. El workflow tiene tres trabajos: `exportar` (Linux), `probar-mac`
-(un `macos-latest` de GitHub: firma ad-hoc, `lipo` con arm64 y x86_64 y
-arranque sin ventana sin errores) y `publicar`, que solo corre si los dos
-anteriores salen bien. Firma **ad-hoc** (`codesign/codesign=1`, la gratuita):
-sin firma, los Mac con chip de Apple no la abren; sin notarizar (99 €/año),
-la primera vez hay que darle a *Abrir igualmente* en Privacidad y seguridad.
-Nadie del equipo la ha probado con ventana en un Mac todavía.
+**Versión de Mac: quitada el 2026-12-01** (Matías: «elimina la versión de mac que es
+la que está dando problemas»). Desde el 2026-10-13 la sacaba GitHub (`Vacio-mac.zip`,
+`.app` universal con firma ad-hoc, probada en un `macos-latest` en el trabajo
+`probar-mac`), y `publicar` esperaba a esa prueba: el 2026-12-01 GitHub no prestó un Mac
+en 15 minutos, se canceló y no salió la versión. Ahora `publicar.yml` ni la exporta ni
+la prueba ni la sube. Lo demás se queda por si vuelve: el preset «macOS» de
+`export_presets.cfg`, `instalar_plantillas.py --mac`, `EXPORTAR_MAC=1` en
+`exportar.sh` y lo de Mac de `Actualizacion` y `Desempaquetar`. Nadie la llegó a
+probar con ventana en un Mac.
 
 Para probar algo **dentro del `.exe` exportado** (no en el editor): exportar a
 otra carpeta y dejar al lado un `override.cfg` con
