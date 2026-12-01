@@ -50,6 +50,9 @@ const ESTILO_POR_DEFECTO := preload("res://assets/bordes/piso_03/estilo_borde.tr
 ## Mide lo mismo que el hueco de la puerta (ANCHO_PUERTA x GROSOR_MURO). Es
 ## igual en todos los pisos: el hierro de las puertas es del que las puso.
 const REJA := preload("res://assets/bordes/reja.png")
+## Alto de la parte de los barrotes en reja.png (con sus dos travesanos); debajo van
+## las puntas. En las puertas de los lados se repite para alargar los barrotes.
+const BARROTES_REJA: float = 40.0
 ## Luz de la roca vista desde arriba. Algo apagada: es el marco de la sala, y
 ## lo que se mira es lo de dentro.
 const LUZ_MURO: float = 0.78
@@ -966,22 +969,52 @@ func _pintar_sombra_pasillo(direccion: Vector2i) -> void:
 ##
 ## Se dibuja en el espacio de la puerta: el mismo rastrillo girado para que
 ## las puntas miren siempre hacia la sala, como las puertas de Isaac.
+## El rastrillo, siempre de pie en la pantalla: barrotes verticales y puntas hacia
+## abajo, bajando desde arriba (Matias, 2026-12-01: en las puertas de los lados se veia
+## girado, con los barrotes tumbados y las puntas hacia la sala). En las de arriba y
+## abajo el hueco es ancho y bajo, y cabe la textura tal cual; en las de los lados es
+## estrecho y alto: se coge el trozo del medio (los barrotes a la misma distancia) y
+## los barrotes se alargan repitiendo su parte, con las puntas debajo sin estirar.
+## En vertical (Vista) se pinta en la pantalla, como los pilares.
 func _pintar_reja(direccion: Vector2i) -> void:
+	var giro := Vista.giro
 	var hueco := _hueco(direccion)
-	# La textura tiene las puntas hacia abajo (+y); se gira para que apunten
-	# hacia la sala, que esta en -direccion.
-	var giro := (-Vector2(direccion)).angle() - PI * 0.5
-	draw_set_transform(hueco.get_center(), giro)
-	var ancho := ANCHO_PUERTA
-	var fondo := GROSOR_MURO
-	var visible_alto := fondo * _reja
-	var tam := REJA.get_size()
+	var tumbado := absf(sin(giro)) > 0.5
+	var medida := Vector2(hueco.size.y, hueco.size.x) if tumbado else hueco.size
+	var caja := Rect2(hueco.get_center().rotated(-giro) - medida * 0.5, medida)
+	var visible_alto := caja.size.y * _reja
+	if visible_alto <= 0.0:
+		return
+	draw_set_transform(Vector2.ZERO, giro)
 	# Fondo oscuro detras de los barrotes: por el hueco ya no se ve el pasillo.
-	draw_rect(Rect2(-ancho * 0.5, -fondo * 0.5, ancho, visible_alto), Color(0.03, 0.02, 0.02, 0.55))
-	draw_texture_rect_region(REJA,
-		Rect2(-ancho * 0.5, -fondo * 0.5, ancho, visible_alto),
-		Rect2(0.0, tam.y * (1.0 - _reja), tam.x, tam.y * _reja))
+	draw_rect(Rect2(caja.position, Vector2(caja.size.x, visible_alto)), Color(0.03, 0.02, 0.02, 0.55))
+	var tam := REJA.get_size()
+	# Los pixeles de la textura salen a su tamano (es de 130 x 64, lo que mide el hueco
+	# de arriba): de ancho se coge lo que cabe, centrado.
+	var ancho_fuente := minf(caja.size.x, tam.x)
+	var x_fuente := (tam.x - ancho_fuente) * 0.5
+	# Abajo del todo (en el borde que baja) van las puntas; encima, los barrotes.
+	var abajo := caja.position.y + visible_alto
+	var puntas := minf(tam.y - BARROTES_REJA, caja.size.y)
+	_trozo_reja(caja, Rect2(x_fuente, tam.y - puntas, ancho_fuente, puntas), abajo - puntas)
+	var y := abajo - puntas
+	while y > caja.position.y + 0.01:
+		var alto := minf(BARROTES_REJA, caja.size.y)
+		_trozo_reja(caja, Rect2(x_fuente, BARROTES_REJA - alto, ancho_fuente, alto), y - alto)
+		y -= alto
 	draw_set_transform(Vector2.ZERO)
+
+
+## Un trozo de la textura del rastrillo puesto con su parte de arriba en 'y', sin lo
+## que asome por encima del hueco (aun dentro del muro).
+func _trozo_reja(caja: Rect2, fuente: Rect2, y: float) -> void:
+	var recorte := maxf(caja.position.y - y, 0.0)
+	if recorte >= fuente.size.y:
+		return
+	var ancho := caja.size.x
+	draw_texture_rect_region(REJA,
+		Rect2(caja.position.x, y + recorte, ancho, fuente.size.y - recorte),
+		Rect2(fuente.position.x, fuente.position.y + recorte, fuente.size.x, fuente.size.y - recorte))
 
 
 ## Un pilar a cada lado de la puerta, de pie en la franja del muro. Con la
