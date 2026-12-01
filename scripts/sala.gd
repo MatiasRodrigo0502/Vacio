@@ -983,6 +983,14 @@ func _pintar_reja(direccion: Vector2i) -> void:
 	var tumbado := absf(sin(giro)) > 0.5
 	var medida := Vector2(hueco.size.y, hueco.size.x) if tumbado else hueco.size
 	var caja := Rect2(hueco.get_center().rotated(-giro) - medida * 0.5, medida)
+	# En las de los lados, el paso sigue por el muro de la sala de al lado (su mitad del
+	# pasillo, entre sus pilares): la reja lo cierra entero, de pilar a pilar (Matias,
+	# 2026-12-01: «que ocupe el hueco vacio que hay a la izquierda»).
+	if caja.size.y > caja.size.x:
+		var hacia := Vector2(direccion).rotated(-giro).x
+		if hacia < 0.0:
+			caja.position.x -= caja.size.x
+		caja.size.x *= 2.0
 	var visible_alto := caja.size.y * _reja
 	if visible_alto <= 0.0:
 		return

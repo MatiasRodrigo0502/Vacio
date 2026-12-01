@@ -1197,7 +1197,8 @@ de la escena movido por `MenuPrincipal._montar_engranaje`, `assets/iconos/engran
   Matías la eligió entre cuatro probadas: tumbada, barras horizontales, ancha asomando y
   recortada): barrotes verticales y puntas hacia abajo en todas las puertas, bajando
   desde arriba. En las de los lados se alargan los barrotes repitiendo su parte de
-  `reja.png` (`BARROTES_REJA`) sin estirar las puntas. Antes se giraba con la puerta: en
+  `reja.png` (`BARROTES_REJA`) sin estirar las puntas, y la reja cubre también la mitad del paso de la sala de al lado,
+  de pilar a pilar (Matías: «que ocupe el hueco vacío»). Antes se giraba con la puerta: en
   las de los lados salía tumbada con las puntas hacia la sala, y en las de abajo
   apuntaba hacia arriba. También en vertical (`Sala._pintar_reja`).
 - **Piedras pequeñas**: decoración sin colisión. Treinta chinas sólidas por piso
