@@ -48,6 +48,9 @@ var _boton_cooperativo: Button
 ## El gacha (PanelGacha), y el boton que lo abre.
 var _gacha: PanelGacha
 var _boton_gacha: Button
+## Las misiones diarias y semanales (PanelMisiones), y el boton que las abre.
+var _misiones: PanelMisiones
+var _boton_misiones: Button
 ## Los dos botones de "Moverse con" del panel de controles, y las reglas tal
 ## cual estan en la escena (con las flechas para disparar).
 var _boton_wasd: Button
@@ -78,6 +81,7 @@ func _ready() -> void:
 	_montar_fichas()
 	_montar_cooperativo()
 	_montar_gacha()
+	_montar_misiones()
 	# Despues del gacha: su boton es una copia del de Controles tal como esta en la
 	# escena, con texto.
 	_montar_engranaje()
@@ -122,6 +126,38 @@ func _montar_gacha() -> void:
 	_gacha = PanelGacha.new()
 	_gacha.cerrado.connect(_mostrar_gacha.bind(false))
 	add_child(_gacha)
+
+
+## El boton de las misiones, detras del de Gacha, copiado del de Controles como
+## aquel. Dice cuantas hay para reclamar («Misiones · 2»), para que se vea sin
+## abrirlo.
+func _montar_misiones() -> void:
+	_boton_misiones = $Botones/BotonControles.duplicate()
+	_boton_misiones.name = "BotonMisiones"
+	_boton_misiones.custom_minimum_size.x = 130.0
+	$Botones.add_child(_boton_misiones)
+	$Botones.move_child(_boton_misiones, 2)
+	_boton_misiones.pressed.connect(_mostrar_misiones.bind(true))
+	_misiones = PanelMisiones.new()
+	_misiones.cerrado.connect(_mostrar_misiones.bind(false))
+	add_child(_misiones)
+	Misiones.cambiado.connect(_poner_boton_misiones)
+	_poner_boton_misiones()
+
+
+func _poner_boton_misiones() -> void:
+	var cuantas := Misiones.por_reclamar()
+	_boton_misiones.text = "Misiones · %d" % cuantas if cuantas > 0 else "Misiones"
+
+
+func _mostrar_misiones(visible_ahora: bool) -> void:
+	if visible_ahora:
+		# Encima de todo: el engranaje y la version se montan despues y lo tapaban.
+		move_child(_misiones, -1)
+		_misiones.abrir()
+		return
+	_misiones.visible = false
+	_boton_misiones.grab_focus()
 
 
 ## «Ajustes» es un engranaje arriba a la derecha (Matias, 2026-11-19), blanco al
@@ -406,6 +442,9 @@ func _unhandled_input(evento: InputEvent) -> void:
 		return
 	if _gacha.visible:
 		_mostrar_gacha(false)
+		get_viewport().set_input_as_handled()
+	elif _misiones.visible:
+		_mostrar_misiones(false)
 		get_viewport().set_input_as_handled()
 	elif _panel_controles.visible:
 		_mostrar_controles(false)
