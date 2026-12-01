@@ -3,7 +3,7 @@
 Claude Code lee este archivo al empezar cada sesión. Sirve para no tener que
 explicar otra vez qué es el proyecto, cómo se trabaja en él y qué se decidió ya.
 
-**Última actualización: 2026-11-19.**
+**Última actualización: 2026-12-01.**
 
 ---
 
@@ -61,7 +61,8 @@ hechos.
 | Precios, probabilidades y garantías de los gachas | `resources/gacha/{skins,armas}.tres` (`TiradaGacha`) | editando números |
 | Monedas y diamantes de cada enemigo | `monedas` y `diamantes` en su `.tres` (`TipoEnemigo`) | editando números |
 | Arte de los magos y sus hechizos | `herramientas/generar_magos.py`, de `assets/magos_fuente/` → `assets/mago_<color>/` (atlas, retrato y `hechizos/`, con un `ArteHechizo` por hechizo), y `arte_disparo`/`arte_especial` en el `.tres` del mago. La carga de la ulti del oscuro no es del paquete: la dibuja `generar_carga_vacio.py` (SVG, necesita `rsvg-convert`) en `magos_fuente/hechizos/vacio/agujero_carga.png` | cambiar las tablas del script y volver a ejecutarlo (la carga del oscuro, antes `generar_carga_vacio.py`) |
-| **Arte del castillo** (desde el 2026-11-19): suelo, pared, pilares, bajada, obstáculos y su `_v`, piedrecitas, lo de encima de las mesas, adornos y colgantes de la pared | `herramientas/generar_castillo.py` (zonas, colores, suelos, muro, cara y salida), con las piezas en `castillo_piezas.py` y el dibujo en `castillo_svg.py` → `assets/castillo/<zona>/` (piezas + `catalogo.tres`) y `assets/castillo/piso_NN/` (suelo, muro, cara + `estilo_borde.tres`). Necesita `rsvg-convert` | cambiar sus tablas (`ZONAS`, `PISOS`, `piezas_de`) y volver a ejecutarlo |
+| **Arte del castillo** (desde el 2026-11-19): suelo, pared, pilares, bajada, obstáculos y su `_v`, piedrecitas, lo de encima de las mesas, adornos y colgantes de la pared | `herramientas/generar_castillo.py` (zonas, colores, suelos, muro, cara y salida), con las piezas en `castillo_piezas.py` y el dibujo en `castillo_svg.py` → `assets/castillo/<zona>/` (piezas + `catalogo.tres`) y `assets/castillo/piso_NN/` (suelo, muro, cara + `estilo_borde.tres`). Necesita `rsvg-convert`. **Sus suelo, muro y cara ya no son los que usa el juego**: después hay que ejecutar el de la fila siguiente | cambiar sus tablas (`ZONAS`, `PISOS`, `piezas_de`) y volver a ejecutarlo |
+| **Suelos y paredes del castillo** (desde el 2026-12-01): texturas CC0 tenidas y dibujo propio encima | `node herramientas/suelos_paredes/generar_suelos_paredes.js` (los SVG: suelos de la cripta y el trono y lo de encima de la cara, por piso) → Godot con `componer_suelos_paredes.gd` (tablas `ZONAS`, `TONO_SUELO`, `FRANJA_PISO`) → `assets/castillo/piso_NN/{suelo,muro,cara}.png` y el `color_suelo` de su `estilo_borde.tres`. Lee las texturas de `_assets_origen/texturas_cc0/` (fuera del repositorio; créditos en `CREDITS.md`). La carpeta lleva `.gdignore`. Necesita Node y `GODOT_BIN` | cambiar sus tablas y volver a ejecutarlo |
 | Formas de las salas (en L, T, cruz, esquinas, columnas, muretes) | `scripts/forma_sala.gd` (`FormaSala`), y `formas_salas`/`probabilidad_forma` en el `.tres` del piso | editando la lista del `.tres`; una forma nueva, otra entrada en `FormaSala.trazar` |
 | Rocas de dentro, una por piso (ya sin usar desde el castillo) | `herramientas/generar_rocas.py` → `assets/rocas/piso_NN/` (+ `catalogo.tres`, al que apunta el `.tres` del piso; cada roca, grupo, bloque y losa con su `_v.png` para el móvil en vertical, en `*_vertical` del catálogo) | cambiar el piso en `ROCAS` y volver a ejecutarlo |
 | Pack de arte del núcleo (ya sin usar) | `herramientas/generar_nucleo.py` → `assets/nucleo/` | editar el script y volver a ejecutarlo |
@@ -1393,6 +1394,24 @@ de la escena movido por `MenuPrincipal._montar_engranaje`, `assets/iconos/engran
     (`BALDOSA_CLOACAS`; la sala pinta el suelo con el tamaño que tenga): a 512 los
     mismos tres charcos salían en cuadrícula por la sala. Suelos de los pisos 1 a 6
     repintados con `resvg-py` y su `color_suelo` puesto al día.
+  - **Suelos y paredes con textura** (2026-12-01, Matías: «busca assets para ver si me
+    gusta alguno», y eligió la mezcla que se le propuso; rama `suelos-y-paredes`, sin
+    pasar a `main` hasta que la pruebe). Suelo de textura CC0 en los calabozos (losas
+    de *Stylized Stone Floor 002*) y las cloacas (cantos de MELLE, baldosa de 768 para
+    que salgan más pequeños); dibujo propio en la cripta (octógonos lilas con runas) y
+    el trono (ajedrezado vino y negro con rombos de oro y las grietas malditas moradas
+    de antes en los pisos 11 y 12). Pared de textura en las cuatro zonas (muro y cara),
+    con lo nuestro encima de la cara: cornisa, columnas, zócalo, ventanucos con reja,
+    desagües con limo, nichos con velas o calaveras, paneles y vidrieras con oro. Cada
+    piso de la zona cambia un poco (el suelo reflejado o girado y otro tono, otra
+    franja de la pared, el muro girado y en la cara óxido, grietas, la marca del agua,
+    velas en vez de calaveras o grietas malditas). **La luz, medida**: cada suelo como
+    mucho un 8 % más claro que la media de los de antes de su zona (0,256, 0,214, 0,243 y
+    0,152: la luz contra la que se calibraron los obstáculos); el muro, de 0,08 a 0,115; la cara, de 0,28 a 0,36. Las
+    juntas de cada baldosa, medidas: el salto del borde es como el de dentro. Probado con
+    capturas de los 12 pisos en horizontal y de 4 en vertical (`--tactil`), y arranque
+    sin errores. **Nadie lo ha jugado.** Volver a los de antes: `generar_castillo.py`, o
+    esos archivos de `main`.
   - **Piezas que se salían de su lienzo** (revisión del 2026-11-19, Matías: «revísalos
     para que esté todo bien»): se buscaron las que tienen relleno claro en el borde
     de su imagen (el contorno oscuro en el borde es normal; los colgantes empiezan

@@ -141,6 +141,28 @@ hace falta aclararlos. Siguen en el historial de git.
 - **Licencia**: propio, sin problema de licencia
 - **Archivos**: `assets/bordes/` (`piso_01/` a `piso_12/` y `reja.png`)
 
+### Suelos y paredes del castillo — texturas CC0 con dibujo propio encima
+
+- **Archivos**: `assets/castillo/piso_01/` a `piso_12/` (`suelo.png`, `muro.png`
+  y `cara.png`), compuestos con `herramientas/suelos_paredes/` (desde el
+  2026-12-01). Lo vectorial (los suelos de la cripta y el trono, y la cornisa,
+  columnas, ventanucos, desagües, nichos y paneles de la cara) es propio.
+- **Texturas de partida**, todas **CC0** (dominio público: sin atribución
+  obligatoria, se pueden subir al repositorio; se citan igual):
+  - Suelo de los calabozos: *Stylized Stone Floor 002*, de Stylized Textures,
+    <https://stylizedtextures.com/texture/stylized_stone_floor_002>
+  - Suelo de las cloacas: `underwaterstone.png`, de MELLE (Melissa Krautheim),
+    *handpainted stone texture*, <https://opengameart.org/content/handpainted-stone-texture>
+  - Pared de los calabozos: `ruin_wall_03.png`, de rubberduck, *handpainted brick
+    texture pack*, <https://opengameart.org/content/handpainted-brick-texture-pack>
+  - Pared de las cloacas: `handpaintedwall2.png`, de PamNawi, *Handpainted Stone
+    Wall Textures*, <https://opengameart.org/content/handpainted-stone-wall-textures>
+    (licencia doble CC-BY 4.0 y CC0: se usa la CC0)
+  - Pared de la cripta y del trono: *Bricks and tiles* (textura 001), de Pavel
+    Kutejnikov, <https://opengameart.org/content/bricks-and-tiles>
+- **Originales**: fuera del repositorio, en `_assets_origen/texturas_cc0/`
+  (`stylized/` y `oga/`), al lado de la carpeta del proyecto.
+
 ### Peligros — lava, pinchos y vacío
 
 - **Autor**: hecho para el proyecto, con `herramientas/generar_peligros.py`
