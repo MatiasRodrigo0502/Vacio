@@ -149,7 +149,9 @@ function sueloTrono(piso, v) {
     // filete de oro
     s += `<rect x="${x + 14}" y="${y + 14}" width="${T - 28}" height="${T - 28}" fill="none" stroke="#c9983a" stroke-width="2" opacity="${vino ? 0.55 : 0.28}"/>`;
     if (R() < 0.2) s += grieta(R, x + 40 + R() * 40, y + 40 + R() * 40, 60, R() * 6.28, '#080508');
-    L.pon(s, x, y, x + T, y + T);
+    // con margen: la grieta oscura puede salirse de su baldosa, y en las del borde
+    // tiene que entrar por el lado contrario
+    L.pon(s, x - 48, y - 48, x + T + 48, y + T + 48);
   }
   for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
     const x = j * T, y = i * T, gr = (i % 4 === 0 && j % 4 === 0), m = gr ? 26 : 12;
