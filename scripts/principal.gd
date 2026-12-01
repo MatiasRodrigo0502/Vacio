@@ -27,6 +27,8 @@ const FRENTE_MAGO: float = 16.0
 var _piso_actual: Piso = null
 ## Apunta cada partida en user://partidas/ para equilibrar con datos.
 var _registro: RegistroPartida
+## Lo que pasa en la partida, para las misiones diarias y semanales.
+var _misiones: ContadorMisiones
 ## Solo en una partida cooperativa (Red.cooperativo()): los demas magos, sus
 ## disparos y los objetos compartidos. Jugando solo es null.
 var _cooperativo: Cooperativo = null
@@ -78,6 +80,8 @@ func _ready() -> void:
 	# nodo ni se crea.
 	_registro = RegistroPartida.new(_jugador)
 	add_child(_registro)
+	_misiones = ContadorMisiones.new(_jugador, _hud)
+	add_child(_misiones)
 	# Lo de fuera de la sala en la que se juega, a oscuras.
 	add_child(Penumbra.new(_camara))
 	# En el movil, los dos joysticks y los botones del especial y la pausa.
@@ -95,6 +99,7 @@ func _ready() -> void:
 			# ordenador dejaria a cada uno en una partida distinta.
 			var atajos := AtajosPrueba.new(_jugador, func() -> Piso: return _piso_actual)
 			atajos.usado.connect(_registro.marcar_trucos)
+			atajos.usado.connect(_misiones.marcar_trucos)
 			add_child(atajos)
 
 	GestorProgreso.iniciar_partida()
@@ -156,6 +161,7 @@ func _al_cambiar_piso(numero_piso: int, datos: DatosPiso) -> void:
 	Sonido.poner_musica(datos.musica)
 	_hud.mostrar_mapa(piso)
 	_registro.nuevo_piso(numero_piso, datos, piso)
+	_misiones.nuevo_piso(numero_piso, piso)
 	var sala_jefe := piso.sala_de_tipo(MapaSalas.Tipo.JEFE)
 	if sala_jefe != null:
 		sala_jefe.pelea_empezada.connect(_al_empezar_jefe)
