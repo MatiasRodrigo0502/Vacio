@@ -14,6 +14,10 @@ extends Node
 ## Al entrar en una cuenta o salir de ella. Coleccion y Misiones guardan lo de la
 ## anterior y cargan lo de la nueva.
 signal cuenta_cambiada
+## Justo antes de cambiar de cuenta: lo que Coleccion y Misiones tengan sin guardar es
+## de la que se va, y se guarda ahi (ganar algo y cambiar de cuenta en el mismo
+## momento no se lo puede llevar la otra).
+signal va_a_cambiar
 
 const BASE := "user://vacio.db"
 const AJUSTES := "user://ajustes.cfg"
@@ -95,6 +99,8 @@ func crear(nick: String, contrasena: String) -> String:
 		return "La contraseña necesita al menos %d caracteres." % MINIMO_CONTRASENA
 	if not _buscar(nick).is_empty():
 		return "Ese nick ya existe."
+	var primera := cuantas_cuentas() == 0
+	va_a_cambiar.emit()
 	var sal := Crypto.new().generate_random_bytes(16).hex_encode()
 	var ahora := Time.get_datetime_string_from_system(false, true)
 	if not _db.query_with_bindings("INSERT INTO cuentas (nombre, sal, clave, creada) VALUES (?, ?, ?, ?)",
@@ -102,6 +108,10 @@ func crear(nick: String, contrasena: String) -> String:
 		return "No se ha podido crear la cuenta."
 	var id := int(_db.last_insert_rowid)
 	_db.query_with_bindings("INSERT INTO dinero (cuenta) VALUES (?)", [id])
+	# Lo jugado antes de que hubiera cuentas, para la primera que se crea.
+	if primera:
+		Coleccion.importar_archivo(id)
+		Misiones.importar_archivo(id)
 	_poner_dentro(id, nick)
 	return ""
 
@@ -120,6 +130,7 @@ func entrar(nick: String, contrasena: String) -> String:
 
 ## Cierra la sesion: la siguiente vez que se abra el juego se pide entrar.
 func salir() -> void:
+	va_a_cambiar.emit()
 	if _db != null and _cuenta != 0:
 		_db.query_with_bindings("UPDATE cuentas SET sesion = NULL WHERE id = ?", [_cuenta])
 	var ajustes := ConfigFile.new()
@@ -148,6 +159,7 @@ func entrar_con_sesion() -> bool:
 	var fila: Dictionary = _db.query_result[0]
 	if fila.sesion == null or String(fila.sesion) != token.sha256_text():
 		return false
+	va_a_cambiar.emit()
 	_cuenta = id
 	_nick = String(fila.nombre)
 	cuenta_cambiada.emit()
@@ -156,6 +168,7 @@ func entrar_con_sesion() -> bool:
 
 ## Para las pruebas: otra base y otro archivo para la sesion, sin nadie dentro.
 func usar_base(ruta: String) -> void:
+	va_a_cambiar.emit()
 	cerrar()
 	_ajustes = "user://prueba_ajustes_cuentas.cfg"
 	_cuenta = 0
@@ -198,6 +211,7 @@ func _buscar(nick: String) -> Dictionary:
 ## Asi la contrasena no se escribe en ningun archivo, y el .cfg copiado a otro
 ## ordenador no sirve sin esta base.
 func _poner_dentro(id: int, nick: String) -> void:
+	va_a_cambiar.emit()
 	var token := Crypto.new().generate_random_bytes(32).hex_encode()
 	_db.query_with_bindings("UPDATE cuentas SET sesion = ? WHERE id = ?", [token.sha256_text(), id])
 	var ajustes := ConfigFile.new()
@@ -208,6 +222,15 @@ func _poner_dentro(id: int, nick: String) -> void:
 	_cuenta = id
 	_nick = nick
 	cuenta_cambiada.emit()
+
+
+## Un .cfg ya importado a la primera cuenta pasa a <nombre>.importado.
+func apartar_importado(ruta: String) -> void:
+	var desde := ProjectSettings.globalize_path(ruta)
+	var hasta := desde + ".importado"
+	if FileAccess.file_exists(hasta):
+		DirAccess.remove_absolute(hasta)
+	DirAccess.rename_absolute(desde, hasta)
 
 
 func _resumen(sal: String, contrasena: String) -> String:

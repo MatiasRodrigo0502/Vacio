@@ -47,6 +47,11 @@ var _arma_puesta: String = ""
 ## garantia no se pierde por cerrar el juego.
 var _sin_maximo: Dictionary = {}
 var _guardado: Timer
+## La cuenta (Cuentas) de lo que hay en memoria, o 0 si es lo del .cfg. Se guarda
+## siempre ahi, aunque ya haya entrado otra: lo ganado es de quien lo gano.
+var _cuenta_cargada: int = 0
+## Una prueba ha llamado a usar_archivo: solo su .cfg, nunca la base.
+var _solo_archivo: bool = false
 
 
 func _ready() -> void:
@@ -65,6 +70,8 @@ func _ready() -> void:
 	_guardado.wait_time = ESPERA_GUARDAR
 	_guardado.timeout.connect(guardar)
 	add_child(_guardado)
+	Cuentas.va_a_cambiar.connect(_guardar_pendiente)
+	Cuentas.cuenta_cambiada.connect(_cargar)
 	_cargar()
 
 
@@ -242,12 +249,39 @@ func arma_por_indice(indice: int) -> ArmaMago:
 # --- Guardar ---------------------------------------------------------------
 
 ## Para las pruebas: lee y guarda en otro archivo, empezando de lo que haya alli.
+## Desde entonces no usa la base de las cuentas.
 func usar_archivo(ruta: String) -> void:
 	_archivo = ruta
+	_solo_archivo = true
 	_cargar()
 
 
 func guardar() -> void:
+	if _cuenta_cargada != 0 and Cuentas.base() != null:
+		_guardar_en_base(_cuenta_cargada)
+	else:
+		_guardar_en_archivo()
+
+
+## La primera cuenta del ordenador se queda con lo que habia en el .cfg (lo jugado
+## antes de que hubiera cuentas). La llama Cuentas.crear; el .cfg pasa a
+## .cfg.importado para que no se importe otra vez.
+func importar_archivo(cuenta: int) -> void:
+	if not FileAccess.file_exists(_archivo):
+		return
+	_cargar_de_archivo()
+	_guardar_en_base(cuenta)
+	Cuentas.apartar_importado(_archivo)
+
+
+## Antes de cambiar de cuenta: lo que espera para guardarse es de la que se va.
+func _guardar_pendiente() -> void:
+	if not _guardado.is_stopped():
+		_guardado.stop()
+		guardar()
+
+
+func _guardar_en_archivo() -> void:
 	var datos := ConfigFile.new()
 	datos.set_value("dinero", "monedas", monedas)
 	datos.set_value("dinero", "diamantes", diamantes)
@@ -258,7 +292,58 @@ func guardar() -> void:
 	datos.save(_archivo)
 
 
+func _guardar_en_base(cuenta: int) -> void:
+	var db: Object = Cuentas.base()
+	db.query("BEGIN")
+	db.query_with_bindings("INSERT OR REPLACE INTO dinero (cuenta, monedas, diamantes) VALUES (?, ?, ?)",
+		[cuenta, monedas, diamantes])
+	for tabla in ["objetos", "puestos", "arma", "garantias"]:
+		db.query_with_bindings("DELETE FROM %s WHERE cuenta = ?" % tabla, [cuenta])
+	for id: String in _tengo:
+		db.query_with_bindings("INSERT INTO objetos (cuenta, id) VALUES (?, ?)", [cuenta, id])
+	for mago: Variant in _skin_puesta:
+		db.query_with_bindings("INSERT INTO puestos (cuenta, mago, skin) VALUES (?, ?, ?)",
+			[cuenta, String(mago), String(_skin_puesta[mago])])
+	if not _arma_puesta.is_empty():
+		db.query_with_bindings("INSERT INTO arma (cuenta, id) VALUES (?, ?)", [cuenta, _arma_puesta])
+	for gacha: Variant in _sin_maximo:
+		db.query_with_bindings("INSERT INTO garantias (cuenta, gacha, sin_maximo) VALUES (?, ?, ?)",
+			[cuenta, String(gacha), int(_sin_maximo[gacha])])
+	db.query("COMMIT")
+
+
 func _cargar() -> void:
+	_cuenta_cargada = 0 if _solo_archivo else Cuentas.actual()
+	if _cuenta_cargada != 0:
+		_cargar_de_base(_cuenta_cargada)
+	else:
+		_cargar_de_archivo()
+	cambiado.emit()
+
+
+func _cargar_de_base(cuenta: int) -> void:
+	var db: Object = Cuentas.base()
+	db.query_with_bindings("SELECT monedas, diamantes FROM dinero WHERE cuenta = ?", [cuenta])
+	var dinero: Dictionary = db.query_result[0] if not db.query_result.is_empty() else {}
+	monedas = int(dinero.get("monedas", 0))
+	diamantes = int(dinero.get("diamantes", 0))
+	_tengo.clear()
+	db.query_with_bindings("SELECT id FROM objetos WHERE cuenta = ?", [cuenta])
+	for fila: Dictionary in db.query_result:
+		_tengo[String(fila.id)] = true
+	_skin_puesta = {}
+	db.query_with_bindings("SELECT mago, skin FROM puestos WHERE cuenta = ?", [cuenta])
+	for fila: Dictionary in db.query_result:
+		_skin_puesta[String(fila.mago)] = String(fila.skin)
+	db.query_with_bindings("SELECT id FROM arma WHERE cuenta = ?", [cuenta])
+	_arma_puesta = String(db.query_result[0].id) if not db.query_result.is_empty() else ""
+	_sin_maximo = {}
+	db.query_with_bindings("SELECT gacha, sin_maximo FROM garantias WHERE cuenta = ?", [cuenta])
+	for fila: Dictionary in db.query_result:
+		_sin_maximo[String(fila.gacha)] = int(fila.sin_maximo)
+
+
+func _cargar_de_archivo() -> void:
 	var datos := ConfigFile.new()
 	datos.load(_archivo)
 	monedas = int(datos.get_value("dinero", "monedas", 0))
@@ -269,7 +354,6 @@ func _cargar() -> void:
 	_skin_puesta = datos.get_value("puesto", "skins", {})
 	_arma_puesta = datos.get_value("puesto", "arma", "")
 	_sin_maximo = datos.get_value("gacha", "sin_maximo", {})
-	cambiado.emit()
 
 
 func _pagar(tirada: TiradaGacha, cuanto: int) -> void:

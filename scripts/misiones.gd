@@ -42,6 +42,9 @@ var _archivo_cambiado: bool = false
 ## Para las pruebas: una fecha fija en lugar del reloj ({} = el reloj).
 var _fecha_prueba: Dictionary = {}
 var _guardado: Timer
+## La cuenta (Cuentas) de lo que hay en memoria, o 0 si es lo del .cfg. Se guarda
+## siempre ahi, aunque ya haya entrado otra.
+var _cuenta_cargada: int = 0
 
 
 func _ready() -> void:
@@ -64,6 +67,8 @@ func _ready() -> void:
 	mirar.timeout.connect(_al_dia_todas)
 	add_child(mirar)
 	mirar.start()
+	Cuentas.va_a_cambiar.connect(_guardar_pendiente)
+	Cuentas.cuenta_cambiada.connect(_cargar)
 	_cargar()
 
 
@@ -179,6 +184,30 @@ func usar_fecha(fecha: Dictionary) -> void:
 
 
 func guardar() -> void:
+	if _cuenta_cargada != 0 and Cuentas.base() != null:
+		_guardar_en_base(_cuenta_cargada)
+	else:
+		_guardar_en_archivo()
+
+
+## La primera cuenta del ordenador se queda con las misiones del .cfg (ver
+## Coleccion.importar_archivo).
+func importar_archivo(cuenta: int) -> void:
+	if not FileAccess.file_exists(_archivo):
+		return
+	_estado = _leer_archivo()
+	_guardar_en_base(cuenta)
+	Cuentas.apartar_importado(_archivo)
+
+
+## Antes de cambiar de cuenta: lo que espera para guardarse es de la que se va.
+func _guardar_pendiente() -> void:
+	if not _guardado.is_stopped():
+		_guardado.stop()
+		guardar()
+
+
+func _guardar_en_archivo() -> void:
 	var datos := ConfigFile.new()
 	for tipo in TIPOS:
 		var estado: Dictionary = _estado[tipo]
@@ -189,9 +218,58 @@ func guardar() -> void:
 	datos.save(_archivo)
 
 
+## Solo las elegidas, en su orden (el de las filas): el progreso de las demas ya no
+## sirve para nada.
+func _guardar_en_base(cuenta: int) -> void:
+	var db: Object = Cuentas.base()
+	db.query("BEGIN")
+	db.query_with_bindings("DELETE FROM periodos WHERE cuenta = ?", [cuenta])
+	db.query_with_bindings("DELETE FROM misiones WHERE cuenta = ?", [cuenta])
+	for tipo in TIPOS:
+		if not _estado.has(tipo):
+			continue
+		var estado: Dictionary = _estado[tipo]
+		db.query_with_bindings("INSERT INTO periodos (cuenta, tipo, periodo) VALUES (?, ?, ?)",
+			[cuenta, tipo, String(estado.periodo)])
+		for id: Variant in estado.elegidas:
+			db.query_with_bindings(
+				"INSERT INTO misiones (cuenta, tipo, id, progreso, cobrada) VALUES (?, ?, ?, ?, ?)",
+				[cuenta, tipo, String(id), int(estado.progreso.get(id, 0)), 1 if estado.cobradas.has(id) else 0])
+	db.query("COMMIT")
+
+
 func _cargar() -> void:
+	_cuenta_cargada = 0 if _archivo_cambiado else Cuentas.actual()
+	_estado = _leer_base(_cuenta_cargada) if _cuenta_cargada != 0 else _leer_archivo()
+	_al_dia_todas()
+	cambiado.emit()
+
+
+func _leer_base(cuenta: int) -> Dictionary:
+	var db: Object = Cuentas.base()
+	var leido := {}
+	for tipo in TIPOS:
+		db.query_with_bindings("SELECT periodo FROM periodos WHERE cuenta = ? AND tipo = ?", [cuenta, tipo])
+		var de_periodo := String(db.query_result[0].periodo) if not db.query_result.is_empty() else ""
+		db.query_with_bindings(
+			"SELECT id, progreso, cobrada FROM misiones WHERE cuenta = ? AND tipo = ? ORDER BY rowid", [cuenta, tipo])
+		var elegidas: Array = []
+		var progreso_guardado: Dictionary = {}
+		var cobradas: Array = []
+		for fila: Dictionary in db.query_result:
+			var id := String(fila.id)
+			elegidas.append(id)
+			progreso_guardado[id] = int(fila.progreso)
+			if int(fila.cobrada) != 0:
+				cobradas.append(id)
+		leido[tipo] = {"periodo": de_periodo, "elegidas": elegidas, "progreso": progreso_guardado, "cobradas": cobradas}
+	return leido
+
+
+func _leer_archivo() -> Dictionary:
 	var datos := ConfigFile.new()
 	datos.load(_archivo)
+	var estado := {}
 	for tipo in TIPOS:
 		var elegidas: Array = []
 		for id: Variant in datos.get_value(tipo, "elegidas", []):
@@ -204,10 +282,9 @@ func _cargar() -> void:
 		var cobradas: Array = []
 		for id: Variant in datos.get_value(tipo, "cobradas", []):
 			cobradas.append(String(id))
-		_estado[tipo] = {"periodo": String(datos.get_value(tipo, "periodo", "")), "elegidas": elegidas,
+		estado[tipo] = {"periodo": String(datos.get_value(tipo, "periodo", "")), "elegidas": elegidas,
 			"progreso": progreso_guardado, "cobradas": cobradas}
-	_al_dia_todas()
-	cambiado.emit()
+	return estado
 
 
 func _al_dia_todas() -> void:
