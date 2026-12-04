@@ -22,13 +22,17 @@ var tamano: int
 var desde: float
 var hasta: float
 var sitio: Sitio
+## Donde va el centro del rotulo de abajo, en partes del alto de la pantalla. En la
+## sala del jefe sube: abajo esta su barra de vida.
+var altura: float
 var _tiempo: float = 0.0
 var _fuente: FontVariation
 var _fuente_sub: FontVariation
 
 
 func _init(texto_grande: String, tamano_1080: int, segundo_desde: float, segundo_hasta: float,
-		texto_sub: String = "", donde: Sitio = Sitio.CENTRO) -> void:
+		texto_sub: String = "", donde: Sitio = Sitio.CENTRO, alto_abajo: float = 0.80) -> void:
+	altura = alto_abajo
 	texto = texto_grande
 	sub = texto_sub
 	tamano = tamano_1080
@@ -71,15 +75,20 @@ func _draw() -> void:
 	var pantalla := get_viewport_rect().size
 	var centro := pantalla * 0.5
 	if sitio == Sitio.ABAJO:
-		centro = Vector2(pantalla.x * 0.5, pantalla.y * 0.80)
+		centro = Vector2(pantalla.x * 0.5, pantalla.y * altura)
 		# Una banda oscura detras: encima del juego, el morado claro solo no se lee.
 		var alto := (tamano + (52 if not sub.is_empty() else 0) + 70) * escala
-		var banda := Rect2(0.0, centro.y - alto * 0.55, pantalla.x, alto)
-		for i in 12:
-			var f := float(i) / 11.0
-			var alfa := 0.62 * p * (1.0 - absf(f - 0.5) * 2.0) ** 0.6
-			draw_rect(Rect2(banda.position.x, banda.position.y + banda.size.y * f - banda.size.y / 24.0,
-				banda.size.x, banda.size.y / 11.0), Color(PaletaPortada.FONDO, alfa))
+		var arriba := centro.y - alto * 0.62
+		var medio := centro.y - alto * 0.05
+		var abajo := centro.y + alto * 0.55
+		var oscuro := Color(PaletaPortada.FONDO, 0.72 * p)
+		var nada := Color(PaletaPortada.FONDO, 0.0)
+		# Degradado de arriba al medio y del medio abajo, con color por vertice: con
+		# rectangulos sueltos se veian los escalones.
+		draw_polygon(PackedVector2Array([Vector2(0.0, arriba), Vector2(pantalla.x, arriba),
+			Vector2(pantalla.x, medio), Vector2(0.0, medio)]), PackedColorArray([nada, nada, oscuro, oscuro]))
+		draw_polygon(PackedVector2Array([Vector2(0.0, medio), Vector2(pantalla.x, medio),
+			Vector2(pantalla.x, abajo), Vector2(0.0, abajo)]), PackedColorArray([oscuro, oscuro, nada, nada]))
 	var px := int(round(tamano * escala))
 	var separacion := lerpf(ABIERTO, 3.0, entrada) * escala
 	var y := centro.y + px * 0.32
