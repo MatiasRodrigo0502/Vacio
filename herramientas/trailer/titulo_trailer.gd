@@ -1,5 +1,6 @@
 ## La tarjeta final del trailer: un destello, «VACÍO» enorme que se asienta con un
-## brillo que late, y debajo la version y el equipo. Aparte de RotuloTrailer porque
+## brillo que late, y debajo el curso y el equipo (sin la version: Matias, 2026-12-04,
+## «quita lo de la version en el trailer»). Aparte de RotuloTrailer porque
 ## tiene tres textos con tiempos distintos y un destello que el rotulo no lleva.
 class_name TituloTrailer
 extends Control
@@ -7,15 +8,13 @@ extends Control
 const EQUIPO := "Yaser · Daniel · Matías"
 const CURSO := "1.º DAM"
 
-var version: String
 var duracion: float
 var _tiempo: float = 0.0
 var _grande: FontVariation
 var _fina: FontVariation
 
 
-func _init(numero_version: String, segundos: float) -> void:
-	version = numero_version
+func _init(segundos: float) -> void:
 	duracion = segundos
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -53,10 +52,9 @@ func _draw() -> void:
 	draw_string_outline(_grande, punto, titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, px, px / 18,
 		Color(PaletaPortada.FONDO, 0.9 * alfa))
 	draw_string(_grande, punto, titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color(PaletaPortada.TITULO, alfa))
-	# Debajo, la version y el equipo, que entran despues.
+	# Debajo, el curso y el equipo, que entran despues.
 	var abajo := clampf((_tiempo - 1.0) / 0.6, 0.0, 1.0) * final
-	var linea1 := CURSO + ("  ·  Versión " + version if not version.is_empty() else "")
-	_centrado(linea1, _fina, int(40 * escala), Vector2(centro.x, y + 110 * escala), PaletaPortada.FLOJO, abajo)
+	_centrado(CURSO, _fina, int(40 * escala), Vector2(centro.x, y + 110 * escala), PaletaPortada.FLOJO, abajo)
 	_centrado(EQUIPO, _fina, int(54 * escala), Vector2(centro.x, y + 190 * escala), PaletaPortada.TEXTO, abajo)
 	# El destello del principio, blanco morado sobre toda la pantalla.
 	var destello := clampf(1.0 - _tiempo / 0.5, 0.0, 1.0)

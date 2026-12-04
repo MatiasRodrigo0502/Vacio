@@ -45,6 +45,11 @@ func _ready() -> void:
 	add_child(_menu)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	# Sin la version de abajo a la derecha (Matias: «quita lo de la version en el
+	# trailer»); grabando desde Godot diria ademas «versión en desarrollo».
+	var version := _menu.get_node_or_null("Version")
+	if version != null:
+		version.visible = false
 	match toma.pantalla:
 		"ranking":
 			_menu._mostrar_ranking(true)

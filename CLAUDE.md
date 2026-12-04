@@ -73,6 +73,7 @@ hechos.
 | Arte de lava, pinchos y vacío | `herramientas/generar_peligros.py` → `assets/peligros/` (+ `shaders/lava.gdshader`) | editar el script y volver a ejecutarlo |
 | Vídeo de la portada del menú | `herramientas/convertir_portada.py <vídeo>` → `assets/portada/portada.ogv` (Ogg Theora, 1920 × 1080 agrandado y enfocado, sin sonido) y `portada_quieta.jpg` (su primera imagen). Necesita `ffmpeg` en el PATH o `imageio-ffmpeg` (pip) | volver a ejecutarlo con otro vídeo |
 | Cofre de la sala secreta | `herramientas/generar_cofre.py` (un cofre en 3D proyectado, con la tapa en cada ángulo de `ANGULOS`) → `assets/cofre/cofre.png`. Necesita `rsvg-convert` | editar el script y volver a ejecutarlo (si cambian `LADO` u `ORIGEN`, también `Cofre.PIES`) |
+| **Tráiler** (para presentar en clase) | `py herramientas/trailer/grabar_trailer.py [toma ...]` (cada toma, con el modo película de Godot, en `build/trailer/tomas/`; las tomas en `DirectorTrailer.TOMAS`), `golpes_trailer.py` (los golpes, con `sintesis.py`) y `montar_trailer.py` (ritmo y música en `MONTAJE` y `MUSICA`) → `build/trailer/vacio_trailer.mp4`. Necesita ffmpeg (`winget install Gyan.FFmpeg.Essentials`) | tocar las listas y volver a grabar o a montar |
 
 `GestorProgreso` (autoload) lee las carpetas y no conoce ninguna mecánica,
 enemigo ni objeto concreto. `Principal.tscn` solo reacciona a sus señales.
@@ -630,6 +631,23 @@ de la escena movido por `MenuPrincipal._montar_engranaje`, `assets/iconos/engran
   Principal, el foco, cerrar la ventana justo después de ganar), con capturas de las tres
   pantallas, en el `.exe` exportado (dos arranques: crea, y luego entra solo con sus
   monedas) y exportando Linux (lleva el `.so` dentro) y web (sin nada del complemento). **Android no se exportó aquí. Nadie lo ha jugado.**
+- **Tráiler para clase** (2026-12-04, Matías: «crea un tráiler del juego [...] que quede bien
+  profesional», para presentarlo en clase; eligió que enseñe también lo construido, con
+  rótulos). Diseño y plan en `docs/superpowers/`; cómo se usa, en
+  `herramientas/trailer/README.md`. ~93 s a 1920 × 1080 y 60 FPS: tarjeta de entrada, la
+  portada, las cuatro zonas, los cuatro magos con su especial, una pelea, la sala secreta,
+  el gacha, ranking y misiones, el cooperativo, el jefe, los sistemas y el título con el
+  equipo (Yaser, Daniel y Matías). **Todo sale del juego**: `DirectorTrailer` graba una toma
+  por ejecución (`--write-movie`, 60 FPS fijos) y `TomasPartida` juega con `GuionMago`
+  (rodea al enemigo más cercano disparándole) por los vectores de `ControlesTactiles`, con
+  el jugador invencible, la cámara más cerca (`radio_vision` 300 en memoria) y los compañeros
+  del cooperativo como `MagoRemoto`; `TomasMenu` rellena una base de cuentas inventadas. Los
+  rótulos, con Cinzel (OFL, solo en el tráiler). La música es la del juego y los golpes,
+  sintetizados; la de las tomas se silencia al grabar. **Trampas**: el modo película graba
+  al tamaño del viewport del proyecto (`--resolution` no sirve), así que `grabar_trailer.py`
+  pone un `override.cfg` temporal (viewport 1920 × 1080 con `stretch/scale` 1,6667: el juego
+  se ve igual) y lo quita; y `user://` va a `build/trailer/datos/` (no toca lo guardado).
+  Nada de `herramientas/trailer/` entra en los ejecutables (`exclude_filter`).
 - **Arte nuevo de los cuatro magos y sus hechizos** (2026-11-04, lo trajo
   Matías: `vacio_magos_y_hechizos.zip`, con su LEEME en
   `assets/magos_fuente/`). Piromante = rojo, Envenenador = verde, Criomante =

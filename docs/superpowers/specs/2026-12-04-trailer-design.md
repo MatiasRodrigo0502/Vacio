@@ -50,7 +50,7 @@ tráiler de un juego de verdad y, a la vez, **dejar claro todo lo que hemos cons
 | 1:03–1:08 | Varios magos en la misma sala | «Cooperativo en red local» |
 | 1:08–1:22 | El Corazón del Núcleo: nova, aliento de fuego, fases | «El jefe final te espera» |
 | 1:22–1:26 | Tarjeta de sistemas | «Windows · Linux · Android · Web» |
-| 1:26–1:32 | Título «VACÍO», versión y equipo | «Yaser · Daniel · Matías» |
+| 1:26–1:32 | Título «VACÍO», curso y equipo (sin versión: Matías lo pidió al montar) | «Yaser · Daniel · Matías» |
 
 Música: la del propio juego (portada → superficie/profundo → jefe → victoria), unida con
 fundidos. Golpes de sonido en los cortes fuertes («whoosh», «boom»), sintetizados con

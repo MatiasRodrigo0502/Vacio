@@ -34,16 +34,6 @@ OVERRIDE = os.path.join(PROYECTO, "override.cfg")
 LIMITE_SEGUNDOS = 240
 
 
-def version() -> str:
-    """La última versión publicada, para la tarjeta del título («0.91»)."""
-    try:
-        etiqueta = subprocess.run(["git", "describe", "--tags", "--abbrev=0"], cwd=PROYECTO,
-                                  capture_output=True, text=True, check=True).stdout.strip()
-        return etiqueta.lstrip("v")
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        return ""
-
-
 def grabar(toma: str) -> bool:
     os.makedirs(TOMAS, exist_ok=True)
     os.makedirs(DATOS, exist_ok=True)
@@ -53,7 +43,7 @@ def grabar(toma: str) -> bool:
     entorno = dict(os.environ, APPDATA=DATOS, LOCALAPPDATA=DATOS)
     orden = [GODOT, "--path", PROYECTO, "--write-movie", destino, "--fixed-fps", "60",
              "res://herramientas/trailer/trailer.tscn",
-             "--", "--toma=" + toma, "--version=" + version()]
+             "--", "--toma=" + toma]
     inicio = time.time()
     try:
         hecho = subprocess.run(orden, env=entorno, capture_output=True, text=True,

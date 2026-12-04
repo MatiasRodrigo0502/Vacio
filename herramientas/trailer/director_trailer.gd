@@ -70,7 +70,6 @@ const TOMAS := {
 const MARGEN_VIGIA: float = 5.0
 
 var id_toma: String = ""
-var version: String = ""
 var _capa_rotulos: CanvasLayer
 
 
@@ -78,13 +77,14 @@ func _ready() -> void:
 	for argumento in OS.get_cmdline_user_args():
 		if argumento.begins_with("--toma="):
 			id_toma = argumento.trim_prefix("--toma=")
-		elif argumento.begins_with("--version="):
-			version = argumento.trim_prefix("--version=")
 	if not TOMAS.has(id_toma):
 		push_error("Toma desconocida: «%s»" % id_toma)
 		get_tree().quit(1)
 		return
 	var toma: Dictionary = TOMAS[id_toma]
+	# Sin la musica del juego: cada toma tendria la de su piso y al montar se oirian
+	# trozos de canciones distintas debajo de la del trailer. Los efectos se quedan.
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Musica"), true)
 	# Los rotulos, encima de todo lo del juego (HUD en la 1, pausa y avisos en la 3).
 	_capa_rotulos = CanvasLayer.new()
 	_capa_rotulos.layer = 100
@@ -136,6 +136,6 @@ func _poner_rotulo(toma: Dictionary, sitio: RotuloTrailer.Sitio) -> void:
 		toma.get("altura", 0.80)))
 
 
-## El cierre: «VACÍO» enorme, la version y el equipo.
+## El cierre: «VACÍO» enorme, el curso y el equipo.
 func _titulo(duracion: float) -> void:
-	_capa_rotulos.add_child(TituloTrailer.new(version, duracion))
+	_capa_rotulos.add_child(TituloTrailer.new(duracion))
