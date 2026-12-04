@@ -228,3 +228,11 @@ el juego usa de verdad, ya recortado y reescalado.
 
 Si alguien del equipo clona el repo y necesita los originales, que se los baje
 de los enlaces de arriba y los extraiga en su propia carpeta `_assets_origen/`.
+
+### Cinzel — la letra de los rótulos del tráiler
+
+- **Qué es**: la tipografía de los textos del tráiler (`herramientas/trailer/fuentes/`).
+  No va dentro del juego.
+- **Autoría**: Natanael Gama y The Cinzel Project Authors:
+  <https://github.com/NDISCOVER/Cinzel>, bajada de Google Fonts.
+- **Licencia**: SIL Open Font License 1.1 (verificada: `herramientas/trailer/fuentes/OFL.txt`).
