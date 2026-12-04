@@ -264,14 +264,14 @@ func guardar() -> void:
 
 
 ## La primera cuenta del ordenador se queda con lo que habia en el .cfg (lo jugado
-## antes de que hubiera cuentas). La llama Cuentas.crear; el .cfg pasa a
-## .cfg.importado para que no se importe otra vez.
+## antes de que hubiera cuentas). La llama Cuentas.crear. El .cfg se queda donde
+## estaba: las versiones de antes de las cuentas (abiertas desde el lanzador) lo
+## siguen leyendo. No se importa otra vez: solo lo hace la primera cuenta.
 func importar_archivo(cuenta: int) -> void:
 	if not FileAccess.file_exists(_archivo):
 		return
 	_cargar_de_archivo()
 	_guardar_en_base(cuenta)
-	Cuentas.apartar_importado(_archivo)
 
 
 ## Antes de cambiar de cuenta: lo que espera para guardarse es de la que se va.
@@ -279,6 +279,13 @@ func _guardar_pendiente() -> void:
 	if not _guardado.is_stopped():
 		_guardado.stop()
 		guardar()
+
+
+## Al cerrar la ventana, lo que espera su segundo para guardarse se guarda ya: si no,
+## las monedas del ultimo enemigo se perderian (Sonido.salir cierra a los 0,2 s).
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_WM_CLOSE_REQUEST and _guardado != null:
+		_guardar_pendiente()
 
 
 func _guardar_en_archivo() -> void:

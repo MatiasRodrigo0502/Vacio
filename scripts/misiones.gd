@@ -197,7 +197,6 @@ func importar_archivo(cuenta: int) -> void:
 		return
 	_estado = _leer_archivo()
 	_guardar_en_base(cuenta)
-	Cuentas.apartar_importado(_archivo)
 
 
 ## Antes de cambiar de cuenta: lo que espera para guardarse es de la que se va.
@@ -205,6 +204,13 @@ func _guardar_pendiente() -> void:
 	if not _guardado.is_stopped():
 		_guardado.stop()
 		guardar()
+
+
+## Al cerrar la ventana, lo que espera su segundo para guardarse se guarda ya: si no,
+## las monedas del ultimo enemigo se perderian (Sonido.salir cierra a los 0,2 s).
+func _notification(que: int) -> void:
+	if que == NOTIFICATION_WM_CLOSE_REQUEST and _guardado != null:
+		_guardar_pendiente()
 
 
 func _guardar_en_archivo() -> void:

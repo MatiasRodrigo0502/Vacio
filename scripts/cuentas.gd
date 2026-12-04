@@ -277,15 +277,6 @@ func _poner_dentro(id: int, nick: String) -> void:
 	cuenta_cambiada.emit()
 
 
-## Un .cfg ya importado a la primera cuenta pasa a <nombre>.importado.
-func apartar_importado(ruta: String) -> void:
-	var desde := ProjectSettings.globalize_path(ruta)
-	var hasta := desde + ".importado"
-	if FileAccess.file_exists(hasta):
-		DirAccess.remove_absolute(hasta)
-	DirAccess.rename_absolute(desde, hasta)
-
-
 func _resumen(sal: String, contrasena: String) -> String:
 	var datos := (sal + contrasena).to_utf8_buffer()
 	for i in VUELTAS:

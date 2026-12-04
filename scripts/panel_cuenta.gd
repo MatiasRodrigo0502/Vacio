@@ -97,6 +97,7 @@ func _ready() -> void:
 
 	# La primera vez en el ordenador no hay cuentas: se empieza por crear una.
 	ver_pestana(Cuentas.cuantas_cuentas() == 0)
+	get_viewport().gui_focus_changed.connect(_al_cambiar_foco)
 
 
 func abrir() -> void:
@@ -119,6 +120,13 @@ func _unhandled_input(evento: InputEvent) -> void:
 	# Que Escape no llegue a la portada (cerraria un panel de debajo) ni lo cierre.
 	if visible and evento.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
+
+
+## Con el teclado (Tab, flechas) el foco podia irse a los botones de la portada, que
+## estan debajo, e Intro empezaba a jugar sin cuenta. Mientras se ve, se queda dentro.
+func _al_cambiar_foco(control: Control) -> void:
+	if visible and control != null and not is_ancestor_of(control):
+		campo_nick.grab_focus.call_deferred()
 
 
 func _aceptar() -> void:

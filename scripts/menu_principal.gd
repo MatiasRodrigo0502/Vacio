@@ -218,6 +218,11 @@ func _montar_cuenta() -> void:
 	cambiar.position = Vector2(14.0, 44.0)
 	cambiar.pressed.connect(_cambiar_de_cuenta)
 	add_child(cambiar)
+	# Justo debajo de la fila de botones: por encima de la portada, pero por debajo
+	# de todos los paneles (gacha, elegir mago, controles, cooperativo). Puestos los
+	# ultimos, se veian y se podian pulsar encima del gacha.
+	move_child(_nick, $Botones.get_index())
+	move_child(cambiar, $Botones.get_index())
 	_panel_cuenta = PanelCuenta.new()
 	_panel_cuenta.dentro.connect(_al_entrar_en_cuenta)
 	add_child(_panel_cuenta)

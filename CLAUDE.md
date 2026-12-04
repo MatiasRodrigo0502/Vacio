@@ -60,7 +60,7 @@ hechos.
 | Armas (gacha de diamantes) | `herramientas/generar_armas.py` (la tabla `ARMAS` y un dibujo SVG por `forma`) → `assets/armas/` (icono y `_grande`) + `resources/armas/*.tres` (`ArmaMago`, con sus `ModoArma`). Necesita `rsvg-convert` | una entrada más en la tabla |
 | Precios, probabilidades y garantías de los gachas | `resources/gacha/{skins,armas}.tres` (`TiradaGacha`) | editando números |
 | Cambio de monedas por diamantes (pestaña «Cambio» del gacha) | `resources/gacha/cambio.tres` (`CambioMoneda`: 1000 monedas → 5 diamantes) | editando números |
-| Cuentas, partidas y ranking (solo Windows) | `scripts/cuentas.gd` (autoload `Cuentas`, base `user://vacio.db` con godot-sqlite de `addons/godot-sqlite/`), `panel_cuenta.gd` y `panel_ranking.gd` | otra tabla en `Cuentas.TABLAS` (y subir `VERSION_BASE`) |
+| Cuentas, partidas y ranking (Windows y Linux) | `scripts/cuentas.gd` (autoload `Cuentas`, base `user://vacio.db` con godot-sqlite de `addons/godot-sqlite/`), `panel_cuenta.gd` y `panel_ranking.gd` | otra tabla en `Cuentas.TABLAS` (y subir `VERSION_BASE`) |
 | Misiones diarias y semanales | `resources/misiones/diarias/*.tres` y `semanales/*.tres` (`Mision`: `texto`, `evento`, `enemigos`, `objetivo`, `diamantes`, `monedas`); el id es el nombre del archivo | otro `.tres` en su carpeta; un `evento` nuevo, un aviso más en `ContadorMisiones` |
 | Monedas y diamantes de cada enemigo | `monedas` y `diamantes` en su `.tres` (`TipoEnemigo`) | editando números |
 | Arte de los magos y sus hechizos | `herramientas/generar_magos.py`, de `assets/magos_fuente/` → `assets/mago_<color>/` (atlas, retrato y `hechizos/`, con un `ArteHechizo` por hechizo), y `arte_disparo`/`arte_especial` en el `.tres` del mago. La carga de la ulti del oscuro no es del paquete: la dibuja `generar_carga_vacio.py` (SVG, necesita `rsvg-convert`) en `magos_fuente/hechizos/vacio/agujero_carga.png` | cambiar las tablas del script y volver a ejecutarlo (la carga del oscuro, antes `generar_carga_vacio.py`) |
@@ -575,22 +575,26 @@ de la escena movido por `MenuPrincipal._montar_engranaje`, `assets/iconos/engran
   el piso 2, el jefe del 12, el aviso, trucos), con capturas del panel, la portada y la
   pestaña Cambio. **El cooperativo con dos juegos y un móvil de verdad, no. Nadie lo ha
   jugado.** Al pasar a `main`, Android no tiene parche esa vez (cambió `project.godot`).
-- **Cuentas, partidas y ranking, en SQLite y solo en Windows** (2026-12-04, Matías:
+- **Cuentas, partidas y ranking, en SQLite, en Windows y Linux** (2026-12-04, Matías:
   «añadir el tema de crear cuenta y guardar las partidas, quiero hacerlo en SQLite»,
-  «es para crear un ranking entre jugadores, hazlo solo para Windows»). Diseño y plan en
+  «es para crear un ranking entre jugadores, hazlo solo para Windows», y el mismo día
+  «añade esto en la versión de Linux»). Diseño y plan en
   `docs/superpowers/`. Eligió: el ranking es **de los que juegan en el mismo ordenador**
   (no por red ni internet), ordenado por **ganar, luego el piso más hondo, luego el menor
   tiempo**, y **cada cuenta lleva todo lo suyo** (dinero, skins, armas, lo puesto, la
   garantía del gacha, misiones y partidas), en **tablas de verdad**. Crear pide solo
   nick y contraseña, y **la sesión se guarda sola**.
-  - **godot-sqlite** v4.9 (MIT) en `addons/godot-sqlite/`, **solo las `.dll` de
-    Windows**. Linux, Android, web y Mac lo excluyen en su preset (`exclude_filter`) y
-    siguen como antes, con sus `.cfg` (`Cuentas.disponible()` falso). **En el `.exe`
-    la `.dll` va dentro**: Godot la dejaría al lado, y la release, el lanzador y el
-    instalador reparten solo `Vacio.exe` (sin ella arrancaba con errores y sin base).
-    El preset de Windows no exporta el `.gdextension` y mete la `.dll` con
+  - **godot-sqlite** v4.9 (MIT) en `addons/godot-sqlite/`, **solo las bibliotecas de
+    Windows y Linux** x86_64. Android, web y Mac lo excluyen en su preset
+    (`exclude_filter`) y siguen como antes, con sus `.cfg` (`Cuentas.disponible()`
+    falso). **En el ejecutable la biblioteca va dentro**: Godot la dejaría al lado, y la
+    release, el lanzador, el instalador y los parches de Linux reparten solo `Vacio.exe`
+    o `Vacio.x86_64` (sin ella arrancaba con errores y sin base). Los presets de Windows
+    y Linux no exportan el `.gdextension` y meten la `.dll` o el `.so` con
     `include_filter`; `CargadorSqlite` (`scripts/cargador_sqlite.gd`) la saca a
-    `user://sqlite/<md5>/` y la carga con `GDExtensionManager.load_extension`. En el
+    `user://sqlite/<md5>/` (en Linux, con permiso 755) y la carga con
+    `GDExtensionManager.load_extension`. **En un Linux de verdad no se ha probado**
+    (aquí no hay WSL): si fallara, la prueba de arranque de la release lo vería. En el
     editor carga sola. La clase `SQLite` nunca se nombra como tipo (`Object` y
     `ClassDB.instantiate`): donde no existe, el script no compilaría.
   - **Autoload `Cuentas`** (antes de `Coleccion`; `Parches` sigue el primero): tablas
@@ -602,7 +606,10 @@ de la escena movido por `MenuPrincipal._montar_engranaje`, `assets/iconos/engran
     guardan lo pendiente en la cuenta de la que es y cargan la nueva (cada una apunta
     `_cuenta_cargada`). Sin nadie dentro, usan su `.cfg` como antes.
   - **La primera cuenta del ordenador se queda con lo de los `.cfg`**
-    (`importar_archivo`), que pasan a `*.cfg.importado`. Las partidas de antes no
+    (`importar_archivo`). Los `.cfg` se quedan donde estaban: las versiones de antes
+    de las cuentas, abiertas desde el lanzador, los siguen leyendo (lo que se gane ahí
+    ya no pasa a ninguna cuenta). Al cerrar la ventana, `Coleccion` y `Misiones`
+    guardan lo que esperaba su segundo. Las partidas de antes no
     entran en el ranking (no se sabe de quién son).
   - **Partidas**: `RegistroPartida.terminar` llama a `Cuentas.apuntar_partida` donde
     guarda su `.json` (no las cortas ni las de prueba). **Fuera del ranking**, pero en
@@ -610,16 +617,19 @@ de la escena movido por `MenuPrincipal._montar_engranaje`, `assets/iconos/engran
   - **Pantallas**: `PanelCuenta` encima de la portada si no hay sesión (no se cierra
     sin entrar: en Windows se juega con cuenta), el nick y *Cambiar de cuenta* arriba a
     la izquierda, y el botón **Ranking** detrás de *Misiones* (`PanelRanking`: pestañas
-    *Ranking* y *Mis partidas*, la fila propia en dorado).
+    *Ranking* y *Mis partidas*, la fila propia en dorado, y el mago con su retrato en
+    pequeño, reducido con lanczos al abrir: el retrato no tiene mipmaps). Mientras se
+    ve el panel de cuenta, el foco no sale de él (con Tab se llegaba a «Jugar»); el nick
+    y su botón van por debajo de los paneles de la portada.
   - **Pruebas: `Cuentas.usar_base("user://prueba_*.db")`**, que tampoco toca la
     sesión de quien la lanza. `Coleccion.usar_archivo` y `Misiones.usar_archivo` siguen
     valiendo y hacen que esas dos no usen la base. El editor deja una copia
     `~libgdsqlite...TMP` de la `.dll` (ignorada en `.gitignore`).
   **Probado** sin ventana (crear, nicks repetidos y raros, sesión, cambiar de cuenta con
   algo sin guardar, importar, ranking con trucos y cooperativo, una partida en
-  Principal), con capturas de las tres pantallas, en el `.exe` exportado (dos
-  arranques: crea, y luego entra solo con sus monedas) y exportando Linux y web (sin
-  nada del complemento). **Android no se exportó aquí. Nadie lo ha jugado.**
+  Principal, el foco, cerrar la ventana justo después de ganar), con capturas de las tres
+  pantallas, en el `.exe` exportado (dos arranques: crea, y luego entra solo con sus
+  monedas) y exportando Linux (lleva el `.so` dentro) y web (sin nada del complemento). **Android no se exportó aquí. Nadie lo ha jugado.**
 - **Arte nuevo de los cuatro magos y sus hechizos** (2026-11-04, lo trajo
   Matías: `vacio_magos_y_hechizos.zip`, con su LEEME en
   `assets/magos_fuente/`). Piromante = rojo, Envenenador = verde, Criomante =
@@ -1803,7 +1813,7 @@ de la escena movido por `MenuPrincipal._montar_engranaje`, `assets/iconos/engran
 
 ## Trampas ya pisadas (no repetirlas)
 
-- **Una GDExtension en Windows deja su `.dll` al lado del `.exe` exportado**, no
+- **Una GDExtension deja su biblioteca al lado del ejecutable exportado**, no
   dentro, y sin ella el juego arranca con `ERROR` y sin la clase (2026-12-04, con
   godot-sqlite). Aquí se reparte un `.exe` suelto: ver cómo se resolvió en
   «Cuentas, partidas y ranking» (`CargadorSqlite`).
