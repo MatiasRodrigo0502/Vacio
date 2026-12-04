@@ -67,3 +67,7 @@ __pycache__/
 # secreto; ver herramientas/exportar_android.sh.
 *.keystore
 *.jks
+
+# Copia que hace el editor de la .dll de godot-sqlite al cargarla (para poder
+# recargarla sin cerrar Godot). Se crea sola.
+addons/godot-sqlite/bin/~*
