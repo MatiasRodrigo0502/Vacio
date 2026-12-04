@@ -1,6 +1,7 @@
 ## Las cuentas de los jugadores de este ordenador, en una base SQLite (user://vacio.db).
-## Solo en Windows (Matias, 2026-12-04: «hazlo solo para Windows»): en los demas
-## sistemas no hay complemento, disponible() es falso y Coleccion y Misiones siguen con
+## En Windows y Linux (Matias, 2026-12-04: «hazlo solo para Windows», y luego «añade
+## esto en la version de Linux»): en los demas sistemas no hay complemento,
+## disponible() es falso y Coleccion y Misiones siguen con
 ## sus .cfg de siempre.
 ##
 ## Una cuenta es un nick y una contrasena, y lleva todo lo suyo: partidas, dinero,
@@ -52,7 +53,7 @@ var _ajustes: String = AJUSTES
 
 
 func _ready() -> void:
-	if OS.has_feature("windows") and CargadorSqlite.cargar():
+	if (OS.has_feature("windows") or OS.has_feature("linuxbsd")) and CargadorSqlite.cargar():
 		_abrir(BASE)
 		entrar_con_sesion()
 

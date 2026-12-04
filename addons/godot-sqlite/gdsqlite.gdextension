@@ -1,6 +1,9 @@
-; godot-sqlite v4.9 (2shady4u, MIT). Solo Windows: las cuentas y el ranking son solo
-; para Windows (Matias, 2026-12-04), y asi el repositorio no carga con las bibliotecas
-; de los demas sistemas (unos 300 MB).
+; godot-sqlite v4.9 (2shady4u, MIT). Solo Windows y Linux: las cuentas y el ranking
+; son para esos dos (Matias, 2026-12-04), y asi el repositorio no carga con las
+; bibliotecas de los demas sistemas (unos 300 MB).
+;
+; Esto es lo que usa el editor. En el juego exportado el .gdextension no va: la
+; biblioteca va dentro del ejecutable y la carga CargadorSqlite.
 [configuration]
 
 entry_symbol = "sqlite_library_init"
@@ -10,3 +13,5 @@ compatibility_minimum = "4.7"
 
 windows.debug.x86_64 = "res://addons/godot-sqlite/bin/libgdsqlite.windows.template_debug.x86_64.dll"
 windows.release.x86_64 = "res://addons/godot-sqlite/bin/libgdsqlite.windows.template_release.x86_64.dll"
+linux.debug.x86_64 = "res://addons/godot-sqlite/bin/libgdsqlite.linux.template_debug.x86_64.so"
+linux.release.x86_64 = "res://addons/godot-sqlite/bin/libgdsqlite.linux.template_release.x86_64.so"

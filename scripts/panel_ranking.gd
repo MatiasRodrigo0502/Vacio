@@ -11,15 +11,23 @@ extends Control
 signal cerrado
 
 const COLOR_MIO := Color(1.0, 0.74, 0.36)
-const ALTO_FILA: float = 36.0
+const ALTO_FILA: float = 54.0
+## El mago, con su retrato en pequeno y no con su nombre (Matias, 2026-12-04: «en
+## vez de que salga mago oscuro que salga el asset del mago en pequeno»). Es el de
+## serie: la skin que llevaba cada uno no se guarda con la partida.
+const ALTO_MAGO: float = 50.0
 const LIMITE_MIAS := 50
 ## Ancho de cada columna; la que lleva 0 se queda con lo que sobre.
-const COLUMNAS_RANKING := [["#", 50.0], ["Jugador", 0.0], ["Mago", 170.0], ["Llegó a", 130.0], ["Tiempo", 100.0], ["Fecha", 130.0]]
-const COLUMNAS_MIAS := [["Resultado", 0.0], ["Mago", 170.0], ["Llegó a", 130.0], ["Tiempo", 100.0], ["Fecha", 130.0]]
+const COLUMNAS_RANKING := [["#", 50.0], ["Jugador", 0.0], ["Mago", 90.0], ["Llegó a", 130.0], ["Tiempo", 100.0], ["Fecha", 130.0]]
+const COLUMNAS_MIAS := [["Resultado", 0.0], ["Mago", 90.0], ["Llegó a", 130.0], ["Tiempo", 100.0], ["Fecha", 130.0]]
 const RESULTADOS := {"victoria": "Victoria", "derrota": "Derrota", "reiniciada": "Reiniciada",
 	"abandonada": "Abandonada"}
 
 var _ranking: bool = true
+## Nombre del mago -> su retrato reducido. El retrato mide 340 de alto y no tiene
+## mipmaps: dibujado a 50 sin mas, salia con dientes. Se reduce una vez, con buen
+## filtro, al tamano al que se dibuja.
+var _iconos: Dictionary = {}
 var _pestana_ranking: Button
 var _pestana_mias: Button
 var _cabecera: HBoxContainer
@@ -154,7 +162,7 @@ func _rellenar() -> void:
 	_cabecera.add_child(_fila(columnas, columnas.map(func(c: Array) -> String: return c[0]), PaletaPortada.FLOJO))
 	if _ranking:
 		for r in Cuentas.ranking():
-			var fila := _fila(columnas, [str(r.puesto), r.nick, r.mago, hasta_donde(r.victoria, r.piso),
+			var fila := _fila(columnas, [str(r.puesto), r.nick, _mago(r.mago), hasta_donde(r.victoria, r.piso),
 				tiempo(r.segundos), r.fecha.left(10)], COLOR_MIO if r.es_yo else PaletaPortada.TEXTO)
 			fila.set_meta("es_yo", r.es_yo)
 			_lista.add_child(fila)
@@ -165,7 +173,7 @@ func _rellenar() -> void:
 				resultado += " (trucos)"
 			elif p.jugadores > 1:
 				resultado += " (cooperativo)"
-			_lista.add_child(_fila(columnas, [resultado, p.mago, hasta_donde(p.resultado == "victoria", p.piso),
+			_lista.add_child(_fila(columnas, [resultado, _mago(p.mago), hasta_donde(p.resultado == "victoria", p.piso),
 				tiempo(p.segundos), p.fecha.left(10)], PaletaPortada.TEXTO))
 	if _lista.get_child_count() == 0:
 		var vacio := Label.new()
@@ -175,6 +183,28 @@ func _rellenar() -> void:
 		_lista.add_child(vacio)
 
 
+## El retrato del mago con ese nombre, o el nombre si ya no hay ninguno asi (una
+## partida de un mago que se ha quitado).
+func _mago(nombre: String) -> Variant:
+	if _iconos.has(nombre):
+		return _iconos[nombre]
+	for personaje in GestorProgreso.personajes:
+		if personaje.nombre == nombre and personaje.retrato != null:
+			var imagen := personaje.retrato.get_image()
+			if imagen == null:
+				return personaje.retrato
+			imagen.decompress()
+			var alto := int(ALTO_MAGO)
+			imagen.resize(maxi(1, roundi(imagen.get_width() * alto / float(imagen.get_height()))), alto,
+				Image.INTERPOLATE_LANCZOS)
+			var icono := ImageTexture.create_from_image(imagen)
+			icono.set_meta("mago", nombre)
+			_iconos[nombre] = icono
+			return icono
+	return nombre
+
+
+## Cada valor, un texto o (el mago) una imagen.
 func _fila(columnas: Array, textos: Array, color: Color) -> Control:
 	var fila := HBoxContainer.new()
 	fila.custom_minimum_size.y = ALTO_FILA
@@ -183,6 +213,16 @@ func _fila(columnas: Array, textos: Array, color: Color) -> Control:
 	fila.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fila.add_theme_constant_override("separation", 8)
 	for i in columnas.size():
+		if textos[i] is Texture2D:
+			var dibujo := TextureRect.new()
+			dibujo.texture = textos[i]
+			dibujo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			dibujo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			dibujo.custom_minimum_size = Vector2(columnas[i][1], ALTO_MAGO)
+			dibujo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			dibujo.tooltip_text = _nombre_de(textos[i])
+			fila.add_child(dibujo)
+			continue
 		var etiqueta := Label.new()
 		etiqueta.text = textos[i]
 		etiqueta.add_theme_font_size_override("font_size", 18)
@@ -197,6 +237,10 @@ func _fila(columnas: Array, textos: Array, color: Color) -> Control:
 			etiqueta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		fila.add_child(etiqueta)
 	return fila
+
+
+func _nombre_de(retrato: Texture2D) -> String:
+	return String(retrato.get_meta("mago", ""))
 
 
 func _boton_pestana(texto: String, grupo: ButtonGroup) -> Button:
