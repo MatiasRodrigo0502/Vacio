@@ -55,6 +55,15 @@ const TOMAS := {
 	"jefe": {"tipo": "partida", "duracion": 18.0, "preparar": 1.5, "piso": 12, "sala": "jefe",
 		"mago": "2_mago_rojo", "rotulo": "El jefe final", "sub": "Tres fases, cada una peor",
 		"tamano": 64, "desde": 8.0, "hasta": 11.5, "altura": 0.66},
+	# Menu: `preparar` es lo que tarda en montarse (el montaje lo salta).
+	"portada": {"tipo": "menu", "pantalla": "portada", "duracion": 7.0, "preparar": 0.5},
+	"ranking": {"tipo": "menu", "pantalla": "ranking", "duracion": 5.0, "preparar": 0.5,
+		"rotulo": "Cuentas y ranking", "sub": "Guardado en SQLite", "tamano": 64, "altura": 0.81},
+	# Sin rotulo: el panel ya dice «MISIONES» en grande y lo llena todo.
+	"misiones": {"tipo": "menu", "pantalla": "misiones", "duracion": 5.0, "preparar": 0.5},
+	"gacha": {"tipo": "menu", "pantalla": "gacha", "skin": "rojo_smas", "duracion": 14.0, "preparar": 0.3,
+		"rotulo": "Gacha de skins y armas", "sub": "Con su cinemática", "tamano": 64, "desde": 9.0,
+		"hasta": 13.5, "altura": 0.88},
 }
 
 ## Segundos de mas antes de que el vigia cierre una toma que no acaba sola.
@@ -89,6 +98,9 @@ func _ready() -> void:
 			_titulo(toma.duracion)
 		"partida":
 			add_child(TomasPartida.new(toma))
+			_poner_rotulo(toma, RotuloTrailer.Sitio.ABAJO)
+		"menu":
+			add_child(TomasMenu.new(toma))
 			_poner_rotulo(toma, RotuloTrailer.Sitio.ABAJO)
 		_:
 			push_error("Tipo de toma desconocido: «%s»" % toma.tipo)
