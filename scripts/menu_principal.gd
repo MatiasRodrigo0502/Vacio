@@ -51,6 +51,12 @@ var _boton_gacha: Button
 ## Las misiones diarias y semanales (PanelMisiones), y el boton que las abre.
 var _misiones: PanelMisiones
 var _boton_misiones: Button
+## Cuentas y ranking (solo Windows, Cuentas.disponible()): el panel de entrar, el
+## nick arriba a la izquierda con «Cambiar de cuenta», y el ranking con su boton.
+var _panel_cuenta: PanelCuenta
+var _nick: Label
+var _ranking: PanelRanking
+var _boton_ranking: Button
 ## Los dos botones de "Moverse con" del panel de controles, y las reglas tal
 ## cual estan en la escena (con las flechas para disparar).
 var _boton_wasd: Button
@@ -82,11 +88,14 @@ func _ready() -> void:
 	_montar_cooperativo()
 	_montar_gacha()
 	_montar_misiones()
+	_montar_ranking()
 	# Despues del gacha: su boton es una copia del de Controles tal como esta en la
 	# escena, con texto.
 	_montar_engranaje()
 	_montar_eleccion_teclas()
 	_poner_version()
+	# Lo ultimo: el panel de entrar tiene que quedar encima de todo.
+	_montar_cuenta()
 	Sonido.poner_musica(MUSICA)
 	# Despues de montarlo todo y con el tamano ya puesto: hasta el primer fotograma
 	# los botones no saben cuanto miden.
@@ -95,6 +104,8 @@ func _ready() -> void:
 	_panel_controles.hide()
 	_panel_personajes.hide()
 	_boton_jugar.grab_focus()
+	if _panel_cuenta != null and _panel_cuenta.visible:
+		_panel_cuenta.campo_nick.grab_focus()
 	# Se vuelve de una partida cooperativa que se ha cortado: se cuenta por
 	# que, en el propio panel del cooperativo.
 	if Red.mensaje_pendiente != "":
@@ -158,6 +169,79 @@ func _mostrar_misiones(visible_ahora: bool) -> void:
 		return
 	_misiones.visible = false
 	_boton_misiones.grab_focus()
+
+
+## El boton del ranking, detras de Misiones, y su panel. Copia del boton de Controles
+## de la escena, como Gacha y Misiones: tiene que ir antes de _montar_engranaje.
+func _montar_ranking() -> void:
+	if not Cuentas.disponible():
+		return
+	_boton_ranking = $Botones/BotonControles.duplicate()
+	_boton_ranking.name = "BotonRanking"
+	_boton_ranking.text = "Ranking"
+	_boton_ranking.custom_minimum_size.x = 130.0
+	$Botones.add_child(_boton_ranking)
+	$Botones.move_child(_boton_ranking, _boton_misiones.get_index() + 1)
+	_boton_ranking.pressed.connect(_mostrar_ranking.bind(true))
+	_ranking = PanelRanking.new()
+	_ranking.cerrado.connect(_mostrar_ranking.bind(false))
+	add_child(_ranking)
+
+
+func _mostrar_ranking(visible_ahora: bool) -> void:
+	if visible_ahora:
+		move_child(_ranking, -1)
+		_ranking.abrir()
+		return
+	_ranking.visible = false
+	_boton_ranking.grab_focus()
+
+
+## La cuenta, arriba a la izquierda: quien juega y «Cambiar de cuenta». Sin sesion
+## guardada, el panel de entrar encima de todo (PanelCuenta).
+func _montar_cuenta() -> void:
+	if not Cuentas.disponible():
+		return
+	_nick = Label.new()
+	_nick.name = "CuentaNick"
+	_nick.position = Vector2(18.0, 14.0)
+	_nick.add_theme_font_size_override("font_size", 18)
+	_nick.add_theme_color_override("font_color", PaletaPortada.TITULO)
+	_nick.add_theme_color_override("font_outline_color", Color.BLACK)
+	_nick.add_theme_constant_override("outline_size", 5)
+	add_child(_nick)
+	var cambiar := Button.new()
+	cambiar.name = "BotonCambiarCuenta"
+	cambiar.text = "Cambiar de cuenta"
+	cambiar.theme = PaletaPortada.tema()
+	cambiar.add_theme_font_size_override("font_size", 14)
+	cambiar.position = Vector2(14.0, 44.0)
+	cambiar.pressed.connect(_cambiar_de_cuenta)
+	add_child(cambiar)
+	_panel_cuenta = PanelCuenta.new()
+	_panel_cuenta.dentro.connect(_al_entrar_en_cuenta)
+	add_child(_panel_cuenta)
+	_panel_cuenta.visible = Cuentas.actual() == 0
+	_poner_nick()
+
+
+func _poner_nick() -> void:
+	_nick.text = Cuentas.nick_actual()
+
+
+func _cambiar_de_cuenta() -> void:
+	Cuentas.salir()
+	_poner_nick()
+	move_child(_panel_cuenta, -1)
+	_panel_cuenta.abrir()
+
+
+## Con otra cuenta cambian el dinero, las skins puestas y las misiones: las fichas de
+## los magos enseñan la skin de cada uno.
+func _al_entrar_en_cuenta() -> void:
+	_poner_nick()
+	_montar_fichas()
+	_boton_jugar.grab_focus()
 
 
 ## «Ajustes» es un engranaje arriba a la derecha (Matias, 2026-11-19), blanco al
