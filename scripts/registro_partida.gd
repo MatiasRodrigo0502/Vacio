@@ -140,6 +140,10 @@ func terminar(resultado: String) -> void:
 			DirAccess.remove_absolute(_archivo)
 	else:
 		_guardar()
+		# La misma partida, en la cuenta de quien juega (ranking e historial). Solo
+		# al terminar: _guardar tambien se llama en cada piso.
+		if not _de_prueba:
+			Cuentas.apuntar_partida(_partida)
 	_partida = {}
 	_piso = {}
 	_piso_nodo = null

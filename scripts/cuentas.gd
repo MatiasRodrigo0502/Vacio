@@ -166,6 +166,58 @@ func entrar_con_sesion() -> bool:
 	return true
 
 
+# --- Partidas y ranking ------------------------------------------------------
+
+## Apunta una partida terminada en la cuenta de ahora. La llama RegistroPartida con su
+## diccionario, cuando guarda el .json. Sin cuenta, nada.
+func apuntar_partida(partida: Dictionary) -> void:
+	if _db == null or _cuenta == 0:
+		return
+	_db.query_with_bindings("INSERT INTO partidas (cuenta, fecha, version, mago, resultado, piso, victoria, segundos, jugadores, trucos) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		[_cuenta, String(partida.get("empezada", "")), String(partida.get("version", "")),
+		String(partida.get("mago", "")), String(partida.get("resultado", "")),
+		int(partida.get("piso_alcanzado", 0)), 1 if partida.get("resultado", "") == "victoria" else 0,
+		float(partida.get("segundos", 0.0)), int(partida.get("jugadores", 1)),
+		1 if partida.get("trucos", false) else 0])
+
+
+## La mejor partida de cada cuenta: ganar primero, luego el piso mas hondo, luego el
+## menor tiempo (Matias, 2026-12-04). Sin las de trucos ni las cooperativas: con
+## atajos o con companeros no se compara con las de uno solo.
+func ranking() -> Array[Dictionary]:
+	var lista: Array[Dictionary] = []
+	if _db == null:
+		return lista
+	_db.query("""
+		WITH validas AS (
+			SELECT p.*, c.nombre FROM partidas p JOIN cuentas c ON c.id = p.cuenta
+			WHERE p.trucos = 0 AND p.jugadores <= 1),
+		mejores AS (
+			SELECT *, ROW_NUMBER() OVER (PARTITION BY cuenta
+				ORDER BY victoria DESC, piso DESC, segundos ASC, id ASC) AS n FROM validas)
+		SELECT cuenta, nombre, mago, piso, victoria, segundos, fecha FROM mejores WHERE n = 1
+		ORDER BY victoria DESC, piso DESC, segundos ASC, id ASC""")
+	for fila: Dictionary in _db.query_result:
+		lista.append({"puesto": lista.size() + 1, "nick": String(fila.nombre), "mago": String(fila.mago),
+			"piso": int(fila.piso), "victoria": int(fila.victoria) != 0, "segundos": float(fila.segundos),
+			"fecha": String(fila.fecha), "es_yo": int(fila.cuenta) == _cuenta})
+	return lista
+
+
+## Las partidas de la cuenta de ahora, de la mas nueva a la mas vieja.
+func historial(limite: int = 50) -> Array[Dictionary]:
+	var lista: Array[Dictionary] = []
+	if _db == null or _cuenta == 0:
+		return lista
+	_db.query_with_bindings("SELECT fecha, mago, resultado, piso, segundos, trucos, jugadores FROM partidas WHERE cuenta = ? ORDER BY fecha DESC, id DESC LIMIT ?",
+		[_cuenta, limite])
+	for fila: Dictionary in _db.query_result:
+		lista.append({"fecha": String(fila.fecha), "mago": String(fila.mago), "resultado": String(fila.resultado),
+			"piso": int(fila.piso), "segundos": float(fila.segundos), "trucos": int(fila.trucos) != 0,
+			"jugadores": int(fila.jugadores)})
+	return lista
+
+
 ## Para las pruebas: otra base y otro archivo para la sesion, sin nadie dentro.
 func usar_base(ruta: String) -> void:
 	va_a_cambiar.emit()
