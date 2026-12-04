@@ -745,6 +745,10 @@ func _pintar_particulas() -> void:
 			"confeti":
 				var giro := Transform2D(p.giro, p.p)
 				var ancho: float = p.r * absf(cos(p.giro * 0.7))
+				# De canto no se ve, y con ancho casi 0 el poligono no tiene area: el
+				# motor no lo puede triangular y deja un ERROR (lo vio el trailer).
+				if ancho < 0.3:
+					continue
 				_lienzo.draw_colored_polygon(PackedVector2Array([giro * Vector2(-ancho, -p.r * 0.5), giro * Vector2(ancho, -p.r * 0.5),
 					giro * Vector2(ancho, p.r * 0.5), giro * Vector2(-ancho, p.r * 0.5)]), Color(color, minf(1.0, vida * 3.0)))
 
