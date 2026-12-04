@@ -163,6 +163,15 @@ hace falta aclararlos. Siguen en el historial de git.
 - **Originales**: fuera del repositorio, en `_assets_origen/texturas_cc0/`
   (`stylized/` y `oga/`), al lado de la carpeta del proyecto.
 
+### godot-sqlite — la base de datos de las cuentas (solo Windows)
+
+- **Qué**: GDExtension de SQLite para Godot 4, versión 4.9 (para Godot 4.7.1), de
+  Piet Bronders y Jeroen De Geeter: <https://github.com/2shady4u/godot-sqlite>.
+- **Licencia**: MIT (verificada: `addons/godot-sqlite/LICENSE.md`). SQLite es de
+  dominio público.
+- **Archivos**: solo las bibliotecas de Windows x86_64 de `addons.zip` de la release
+  v4.9, en `addons/godot-sqlite/`. Las de los demás sistemas no se subieron.
+
 ### Peligros — lava, pinchos y vacío
 
 - **Autor**: hecho para el proyecto, con `herramientas/generar_peligros.py`
