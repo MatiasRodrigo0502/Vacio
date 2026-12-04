@@ -82,7 +82,7 @@ la lista de autoloads (y después de `Parches`, que sigue el primero).
 
 ```sql
 cuentas   (id INTEGER PRIMARY KEY, nombre TEXT UNIQUE COLLATE NOCASE, sal TEXT,
-           clave TEXT, creada TEXT)
+           clave TEXT, sesion TEXT, creada TEXT)       -- sesion: el resumen del token
 partidas  (id INTEGER PRIMARY KEY, cuenta INTEGER REFERENCES cuentas(id),
            fecha TEXT, version TEXT, mago TEXT, resultado TEXT, piso INTEGER,
            victoria INTEGER, segundos REAL, jugadores INTEGER, trucos INTEGER)
@@ -146,10 +146,17 @@ cuenta que ha entrado, resaltada.
 ### Pantallas
 
 - **Entrar** (`PanelCuenta`, `scripts/panel_cuenta.gd`, por código, con
-  `PaletaPortada`): al abrir el juego en Windows, antes de poder jugar, encima de la
-  portada. Dos pestañas, *Entrar* y *Crear cuenta*; el nombre de la última cuenta ya
-  escrito (`user://ajustes.cfg`, `[cuenta] ultima`), **la contraseña se pide cada
-  vez**. El error, debajo, en una línea.
+  `PaletaPortada`): encima de la portada, solo si no hay sesión guardada. Dos
+  pestañas, *Entrar* y *Crear cuenta*; **crear pide solo el nick y la contraseña**
+  (Matías, 2026-12-04). El error, debajo, en una línea. No hay modo invitado: en
+  Windows se juega con cuenta.
+- **La sesión se guarda sola** (Matías: «que se guarde automáticamente para no tener
+  que poner la contraseña siempre»): al crear o entrar, `Cuentas` genera un token
+  aleatorio, guarda su SHA-256 en `cuentas.sesion` y el token y el id en
+  `user://ajustes.cfg` (`[cuenta] id`, `token`). Al abrir el juego, si casan, entra
+  directamente sin enseñar el panel. *Cambiar de cuenta* cierra la sesión (borra el
+  token de los dos sitios) y enseña el panel. Así la contraseña no se guarda en ningún
+  archivo, y copiar el `.cfg` a otro ordenador no sirve de nada.
 - **Portada**: arriba a la izquierda, el nombre de quien juega y *Cambiar de cuenta*.
   Botón **Ranking** junto a *Misiones*.
 - **Ranking** (`PanelRanking`, `scripts/panel_ranking.gd`): pestañas *Ranking* y *Mis
@@ -164,7 +171,8 @@ de cuentas por la red.
 
 - `Cuentas.usar_base("user://prueba.db")` (y borrarla al acabar), con `APPDATA` y
   `LOCALAPPDATA` en una carpeta temporal.
-- Sin ventana: crear, nombre repetido (también con mayúsculas), contraseña mala,
+- Sin ventana: la sesión (entrar, cerrar el juego, abrir y estar dentro; token
+  cambiado a mano no entra; cambiar de cuenta la borra); crear, nombre repetido (también con mayúsculas), contraseña mala,
   entrar, salir; guardar y recargar monedas, skins, lo puesto, garantía y misiones por
   cuenta, y que dos cuentas no se mezclan; la importación de los `.cfg` solo en la
   primera; el orden del ranking con casos hechos a mano (victoria lenta delante de
