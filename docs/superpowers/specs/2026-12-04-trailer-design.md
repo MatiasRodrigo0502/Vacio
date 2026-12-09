@@ -39,7 +39,7 @@ tráiler de un juego de verdad y, a la vez, **dejar claro todo lo que hemos cons
 
 | Tiempo | Toma | Rótulo |
 |---|---|---|
-| 0:00–0:06 | Negro, retumbo; aparece el texto | «Un proyecto de 1.º de DAM» |
+| 0:00–0:06 | Negro, retumbo; aparece el texto | «Un proyecto de 2.º de DAM» |
 | 0:06–0:12 | Vídeo de la portada (el mago oscuro en el bosque) | — |
 | 0:12–0:24 | Cuatro tomas rápidas, una por zona del castillo (calabozos, cloacas, cripta, trono) | «12 pisos. Un castillo maldito.» |
 | 0:24–0:38 | Los cuatro magos, cada uno con su especial: meteoro, burbuja, veneno, agujero negro | «4 magos» y el nombre de cada uno |

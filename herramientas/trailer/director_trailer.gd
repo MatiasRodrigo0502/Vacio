@@ -17,7 +17,7 @@ extends Node
 ## encima (en las de partida y menu, abajo; en las tarjetas, en el centro).
 const TOMAS := {
 	"prueba": {"tipo": "tarjeta", "duracion": 2.0, "rotulo": "Prueba", "tamano": 96},
-	"negro_intro": {"tipo": "tarjeta", "duracion": 5.0, "rotulo": "Un proyecto de 1.º de DAM",
+	"negro_intro": {"tipo": "tarjeta", "duracion": 5.0, "rotulo": "Un proyecto de 2.º de DAM",
 		"tamano": 64, "desde": 1.2, "hasta": 4.6},
 	"sistemas": {"tipo": "tarjeta", "duracion": 4.0, "rotulo": "Windows · Linux · Android · Web",
 		"tamano": 64, "sub": "Y con actualizaciones desde el propio juego", "desde": 0.2, "hasta": 3.7},

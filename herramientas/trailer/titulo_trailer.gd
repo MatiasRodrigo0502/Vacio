@@ -6,7 +6,7 @@ class_name TituloTrailer
 extends Control
 
 const EQUIPO := "Yaser · Daniel · Matías"
-const CURSO := "1.º DAM"
+const CURSO := "2.º DAM"
 
 var duracion: float
 var _tiempo: float = 0.0

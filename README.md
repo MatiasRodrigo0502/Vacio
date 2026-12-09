@@ -1,6 +1,6 @@
 # Vacío
 
-> Proyecto 1 DAM
+> Proyecto 2 DAM
 
 **Todo lo hecho hasta ahora, en un documento:** [docs/todo-lo-hecho.md](docs/todo-lo-hecho.md)
 

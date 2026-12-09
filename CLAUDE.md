@@ -17,7 +17,7 @@ tiene más salas, y más llenas. Todas las salas miden lo mismo en todos los
 pisos (desde el 2026-11-03; antes encogían) y la cámara ve lo mismo en todos
 (desde el 2026-10-22; antes se acercaba al bajar).
 
-Proyecto de clase (1 DAM). Lo trabajan **3 personas en paralelo**.
+Proyecto de clase (2 DAM). Lo trabajan **3 personas en paralelo**.
 
 - Repo bueno: `origin` → https://github.com/MatiasRodrigo0502/Vacio
 - Repo del instituto: `instituto` → https://github.com/matias0502/Vacio
